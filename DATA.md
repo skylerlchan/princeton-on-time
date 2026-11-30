@@ -34,3 +34,5 @@ All feeds are polled by `logger/logger.py` and written as one JSON object per li
 Raw `loop_*` files logged through Nov 15, 2026 (the study period) contain operator driver, device and shift identifiers.
 The logger was changed that evening to drop them before saving, so later files do not. No step reads them, the sample has them
 removed, and no output contains them. Publish only route- and stop-level results.
+The full log in the GitHub Release `data-2026-11-27` has them removed from every file. Feed data belong to TripShot,
+NJ Transit, Amtrak, NWS and USGS under their own terms of use.

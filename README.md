@@ -7,13 +7,13 @@ adopt them. The logger also collects other Princeton feeds (campus buses, NJ Tra
 CEE 420 Urban AI, Princeton University, Fall 2026. Skyler Chan and Victoria Spradlin.
 Repository: https://github.com/skylerlchan/princeton-on-time
 Report to the Municipality of Princeton: [report/Princeton On Time - Final Report.pdf](report/Princeton%20On%20Time%20-%20Final%20Report.pdf).
-Poster (40 x 30 in): [poster/Princeton On Time - poster.pdf](poster/Princeton%20On%20Time%20-%20poster.pdf). Every field: [DATA.md](DATA.md).
+Poster (40 x 30 in): [poster/Princeton On Time - poster v4.pdf](poster/Princeton%20On%20Time%20-%20poster%20v4.pdf). Every field: [DATA.md](DATA.md).
 Sample weekly reliability page: [results/weekly.html](results/weekly.html).
 
 ## Findings, Sep 30 to Nov 15, 2026
 
 - The Loop Local left 70.0% of stops on time (1 min early to 5 min late): 13% left early, 17% over 5 min late. The Loop Express: 87.2%.
-- The Loop Local skipped 7.1% of scheduled visits; one stop stands out, the Senior Resource Center at 30.5%.
+- Lateness peaks from 1 to 3 pm, mainly around downtown: 29% and 39% of Loop Local departures in those hours are over 5 min late, against 17% overall.
 - Replayed on held-out weeks, having early Loop Local buses wait on every trip lifts it from 72% to 77%, and to 82% with a
   re-timed schedule.
 
@@ -23,8 +23,8 @@ Sample weekly reliability page: [results/weekly.html](results/weekly.html).
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt                 # core; add requirements-optional.txt for the map and the logger
 python run_all.py                               # (or: make sample) three-day sample, about 1 minute, into results_sample/ and figures_sample/
-python -m pytest -q                             # 14 tests, about 1 to 2 minutes (one runs the whole pipeline on the sample)
-POT_DATA=/path/to/full/data python run_all.py   # the 47-day log behind the report, about 6 to 8 minutes, into results/ and figures/
+python -m pytest -q                             # 13 tests, about 1 to 2 minutes (one runs the whole pipeline on the sample)
+POT_DATA=/path/to/princeton-on-time-data python run_all.py   # full log (GitHub Release below) behind the report, about 6 to 8 minutes, into results/ and figures/
 ```
 
 Check the sample run: `results_sample/summary.json` should show TigerTransit `n` 6,895 at 88.1% on time and the Loop Local
@@ -47,8 +47,8 @@ and they go to separate folders so they never overwrite the full-data run in `re
 
 ## Rebuilding the report and poster
 
-- **Report:** `python report/build_doc.py report/report.md -o "report/Princeton On Time - Final Report.docx"` (needs
-  `python-docx` 1.2.0). The PDF is that file opened in Google Docs (File > Save as Google Docs) and exported as PDF.
+- **Report:** `report/report.md` is the text. `python report/build_gdoc.py` writes the HTML pasted into the Google Doc,
+  `report/style_gdoc.py` applies its typography through the Google Docs API, and the PDF is the Doc's PDF export.
 - **Poster:** `python poster/aspect.py && (cd poster && npm install) && node poster/poster.js` writes the .pptx; the PDF is
   its Google Slides export. Google's export sets the page breaks and compresses images to about 150 to 190 dpi.
 - The submitted version is the commit tagged `final-report`. `results/MANIFEST.sha256` lists SHA-256 hashes of the committed
@@ -154,14 +154,13 @@ MAILTO=transit-staff@example.org   # placeholder: replace with a real town mailb
 
 ## Data and privacy
 
-The shipped three-day sample has driver and device identifiers removed. It keeps bus numbers, which are painted on each bus and
-visible to anyone at a stop, and per-departure Loop timing, which the pipeline
-needs to run. We judged three days of route-level timing an acceptable trade for a runnable package; the 47-day per-departure
-tables are not shipped. This public repository is a fresh copy of the team's working repository, without the earlier commits that held those tables.
+The full raw log, Sep 30 to Nov 27, 2026 (481 MB, every feed), is published as a GitHub Release:
+https://github.com/skylerlchan/princeton-on-time/releases/tag/data-2026-11-27. Driver, device, shift and account
+identifiers are removed from every record (the same fields `_scrub` in `logger/logger.py` drops). It keeps bus numbers, which
+are painted on each bus. `data/sample/` holds Nov 11 to 13 in the same form, so the package runs without the download.
 
-The full log (2.3 GB, Sep 30 to Nov 15, 2026) is not in the repository: its early operator files carry driver and device
-identifiers. `data/sample/` holds Nov 11 to 13 with those removed. The logger code now drops them before saving (`_scrub` in
-`logger/logger.py`, tested in `tests/test_logger.py`); it was changed on Nov 15, after the study period.
+Per-departure result tables (`tt_arrivals.csv`, `loop_*.csv`) are not committed; the full run rebuilds them. The logger has
+dropped the identifiers before saving since Nov 15 (tested in `tests/test_logger.py`).
 
 ## Limits
 
