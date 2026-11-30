@@ -19,7 +19,7 @@ def test_whole_pipeline_on_sample(tmp_path):
     """run_all.py end to end on the sample, written to a temporary folder (about 1 minute)."""
     env = dict(os.environ, POT_DATA=str(ROOT / "data" / "sample"), POT_OUT=str(tmp_path / "r"), POT_FIG=str(tmp_path / "f"))
     subprocess.run([sys.executable, "run_all.py"], cwd=ROOT, env=env, check=True, capture_output=True)
-    for f in ["summary.json", "validation.json", "forecast.json", "timetable.json", "weekly.html"]:
+    for f in ["summary.json", "validation.json", "timetable.json", "weekly.html"]:
         assert (tmp_path / "r" / f).exists(), f
     assert len(list((tmp_path / "f").glob("fig*.png"))) >= 6
     # golden values: the sample must reproduce these exactly (any change to the measurement rules shows up here)

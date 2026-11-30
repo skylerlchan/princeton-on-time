@@ -61,8 +61,7 @@ def run(days: int = 7):
     skr["rate"] = skr.skipped / (skr.served + skr.skipped) * 100; sen_ = sen.reindex(skr.index, fill_value=False); skr = skr[(skr.skipped > 0) | sen_].sort_values("rate", ascending=False)
     skr = skr[skr.index.isin(skr.head(15).index) | sen_.reindex(skr.index, fill_value=False)]   # the 15 most skipped, plus every senior stop
     e = html.escape
-    uni_note = ("TigerTransit is run by Princeton University; its figures are shown with the University's agreement." if agreed
-                else "TigerTransit (run by Princeton University) is left out until the University agrees to publication.")
+    uni_note = "TigerTransit is run by Princeton University; its figures are shown with the University's agreement." if agreed else ""
     tr = "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td><td>{n:,}</td><td class='{('ok' if v >= 80 else 'bad')}'>{v:.0f}%</td>"
                  f"<td>{'n/a (under 4 prior weeks logged)' if pv != pv else ('no change' if abs(round(v - pv)) < 1 else f'{round(v - pv):+d}') + ('' if bd != bd else (' (unusual drop)' if v - pv < -bd else ' (normal)'))}</td><td>{l:.0f}%</td></tr>" for a, b, n, v, pv, l, bd in rows)
     st = "".join(f"<tr><td>{e(NAMES.get(r.route, 'Route ' + r.route))}</td><td>{e(r.stop)}</td><td>{r.n}</td><td>{r.med:+.1f} min</td><td>{r.late:.0f}%</td></tr>" for r in stops.itertuples())
@@ -70,12 +69,12 @@ def run(days: int = 7):
 
     nice = lambda d: pd.Timestamp(d).strftime("%b %-d, %Y")
     page = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Princeton transit reliability, week ending {last[-1]}</title>
+<title>Princeton Loop reliability, week ending {last[-1]}</title>
 <style>body{{font:15px/1.45 Arial,sans-serif;color:#1c2a2e;max-width:860px;margin:24px auto;padding:0 16px}}h1{{font-family:Georgia,serif;font-size:26px;margin:0}}
 h2{{font-family:Georgia,serif;font-size:19px;margin:26px 0 6px}}.sub{{color:#5e6e72;margin:4px 0 16px}}table{{border-collapse:collapse;width:100%}}
 th{{text-align:left;background:#102a30;color:#fff;padding:6px 8px;font-size:13px}}td{{padding:6px 8px;border-bottom:1px solid #e3e0d8}}
 .ok{{color:#1d6b3a;font-weight:bold}}.bad{{color:#c8443f;font-weight:bold}}.note{{color:#5e6e72;font-size:13px;margin-top:20px}}</style></head><body>
-<h1>Is Princeton's transit on time?</h1><p class="sub">Week of {e(nice(last[0]))} to {e(nice(last[-1]))}. On time = leaving between 1 minute early and 5 minutes late.</p>
+<h1>Is the Princeton Loop on time?</h1><p class="sub">Week of {e(nice(last[0]))} to {e(nice(last[-1]))}. On time = leaving between 1 minute early and 5 minutes late.</p>
 <h2>By route</h2><table><tr><th>Service</th><th>Route</th><th>Departures</th><th>On time</th><th>vs previous 4 weeks (points)</th><th>Over 5 min late</th></tr>{tr}</table>
 <h2>Latest stops this week</h2><table><tr><th>Route</th><th>Stop</th><th>Departures</th><th>Median</th><th>Over 5 min late</th></tr>{st}</table>
 <h2>Loop stops skipped this week</h2><p class="note">Stops with fewer than 20 scheduled visits this week are left out, except senior stops, which are always shown; small counts swing widely from week to week.</p>

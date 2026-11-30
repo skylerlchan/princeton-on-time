@@ -2,298 +2,246 @@
 style: consulting
 eyebrow: Report to the Municipality of Princeton · CEE 420 Urban AI · Fall 2026
 title: Princeton On Time
-subtitle: Seven weeks of every bus and train in town, scored against its own timetable, and what would make the Princeton Loop run on time
+subtitle: Loop Local performance over 7 weeks against published times, and the effect of two simple improvements
 author: Skyler Chan and Victoria Spradlin, Princeton University
 date: December 2026
 cover: false
-footer: Princeton On Time · Report to the Municipality of Princeton
+footer: Princeton On Time · Loop Local
 ---
 
 > [!summary] Summary for the Council
-> - **Campus buses clear an 80% on-time benchmark; the Loop Local does not.** From September 30 to November 15, TigerTransit left 88.5% of its stops on time (1 minute early to 5 minutes late), and the Loop Express 87%. The Loop Local left 70% on time. The 80% benchmark is ours; the town has no published target.
-> - **The Loop Local skips 7% of its scheduled stop visits, and one stop stands out.** The Senior Resource Center was skipped on 30.5% of visits. The other four senior stops (7.0%) are close to the rest of the route (5.8%). Separately, 8 of 355 Loop Local trips and 31 of 1,325 Express trips show no stop served at all.
-> - **Lateness follows place and hour.** The same downtown blocks run late every day. In seven mild autumn weeks, we found no adverse effect of rain on either service.
-> - **For the Loop Local, the cheapest fix is to have early buses wait.** Replayed on the held-out November weeks (72% on time in those weeks), waiting on every trip would lift the Loop Local to 77%, though more departures would then run over 5 minutes late (23% against 17%). Adding a re-timed schedule reaches 82%, at about 4 more minutes per afternoon trip. Both depend on drivers actually waiting: on half the trips, the gains shrink to about 75% and 77%. On TigerTransit, which already runs near 88%, waiting alone does not help.
-> - **Prediction adds little.** Machine learning predicts lateness 30 minutes ahead 2% better than a simple table of past lateness. Using the route network, tested two ways, did not help.
-> - **What to do first:** section 5 lists five actions with owners and costs.
+> - **The Loop Local departs 70% of its stops on time, against 87% on the Loop Express.** From September 30 to November 15, 2026, 70.0% of Loop Local departures were on time (from 1 minute early to 5 minutes late). 13% of departures were more than 1 minute early and 17% more than 5 minutes late. The 80% benchmark was chosen for this project. The Municipality has no published target.
+> - **Lateness varies by place and time of day.** It is greatest on the stretch from the Post Office to the Municipal Building and from about midday through the afternoon. Rain did not make the Loop later in these 7 autumn weeks.
+> - **Two simple improvements raise the Loop Local to 82%.** The changes were replayed on the first 2 weeks of November (72% on time). Having every early bus wait for the published time gives 77% on time. Departures more than 5 minutes late rise to 23% (from 17%) as a result. Adding about 4 minutes in total to the published times of each afternoon trip raises the on-time share to 82%. Both work only to the extent that drivers wait at stops.
+> - **Three recommended changes** are given in section 5, with responsible parties and approximate costs.
 
-# 1. No reliability figure is published for Princeton's buses
+# 1. No published reliability measure for the Loop
 
-The Loop is the town's fare-free bus. The Municipality re-launched it on April 10, 2026, with a new Express route between the Shopping Center, downtown and Princeton Station (Municipality of Princeton). With TigerTransit, NJ Transit's 600, 605 and 606, the Dinky and Northeast Corridor trains, it is how residents without a car reach groceries, doctors and trains.
+The Loop is free to all riders and is operated under contract by WeDriveU. It was relaunched on April 10, 2026, with a new Express route between the Shopping Center, the center of town and the rail station (Municipality of Princeton). The Loop Local continues as the original, longer route. One vehicle makes 9 trips a day around and through the center of Princeton, serving senior housing and other affordable housing. For many riders it may be the only way to reach shops, medical care and the rail station.
 
-The operators may track punctuality internally, but no reliability figure for Princeton is published. Riders decide by feel. Yet every one of these services already publishes live data: each bus reports its position every few seconds, and every station board is public.
+There is no published figure for Loop reliability, so it must be inferred by observing the service. Much information is available. The position of every vehicle is transmitted frequently, and a public summary is posted for each trip.
 
-This project asks four questions:
+This project therefore set out to establish three things.
 
-- **How late?** Which bus, which stop, which hour.
-- **Why?** Weather, the calendar, or the timetable itself.
-- **Can it be predicted?** Thirty minutes ahead, from data a dispatcher would have.
-- **What would fix it?** Without buying a bus, tested on past data before anyone is asked to adopt it.
+- The degree of lateness, and its variation with route, stop and hour.
+- Its dependence on weather, season and published times.
+- Other changes, not involving more equipment, that might help, assessed by replay over a suitable test period.
 
-# 2. Eight public feeds, logged every 30 seconds for 47 days
+# 2. Public Loop data, logged at 30-second intervals
 
-A logger on a cloud server has polled eight public feeds since September 30, 2026. It keeps vehicle positions and times only. It records nothing about riders. One operator feed also carried driver and device identifiers; the shared data have them removed, and the logger code was changed on November 15 to drop them before saving.
+A process on a cloud server has downloaded and logged these feeds continuously since September 30, 2026, along with weather and rainfall. No information about individual riders is kept. The operator feed also carried driver and equipment IDs. These are excluded from the data that accompany this report, and since November 15 the process removes them before logging.
 
-Exhibit: Every source is public, free and logged continuously
-| Feed | Source | Every | Records |
+Exhibit: All data are public, free and continuously logged
+| Data | Source | Frequency | Logged |
 |---|---|---|---|
-| TigerTransit GPS, routes 1 to 6B | TripShot GTFS-Realtime | 30 s | 1,163,501 |
-| Princeton Loop trips, stop states and GPS | TripShot route live pages | 30 s | 210,793 |
-| Trains at Princeton Junction and Princeton | NJ Transit DepartureVision | 30 s | 4,200,464 |
-| NJ Transit 600, 605, 606 at 7 stops | NJ Transit MyBus | 30 s | 2,263,917 |
-| TigerTransit arrival predictions | TripShot TripUpdate | 5 min | 1,243,114 |
-| Amtrak at Princeton Junction | Amtraker | 30 s | 124,287 |
-| Weather, NWS alerts, advisories | NWS Trenton, NJ Transit, TripShot | 5 min | 13,144 |
-| Stony Brook gauge and rain | USGS 01401000 | 15 min | 52,472 |
-Source: project logger, Sep 30 4:04 pm to Nov 15 9:30 am, 2026; 9,271,692 records over 47 service days; no gap longer than 5 minutes in the GPS poll
+| Trips, status at each stop, GPS position | TripShot, each route | 30 seconds | 210,793 |
+| Published times | TripShot GTFS | daily file | 47 |
+| Weather, weather alerts, service notices | NWS Trenton, TripShot | 5 minutes | 13,144 |
+| Rainfall, Stony Brook | USGS gauge 01401000 | 15 minutes | 52,472 |
+Source: project logger, September 30 4:04 pm to November 15 9:30 am, 2026, with no gap longer than 5 minutes. The Loop operates Monday to Saturday, and trip records start October 1.
 
-Timetables change during the term. Each day is therefore scored against the timetable file (GTFS, the General Transit Feed Specification) that TripShot published that day. All 47 daily files were kept.
+Published times changed during this period, so the GTFS file for each day in question has been used.
 
-Exhibit: Late stops cluster downtown and on the Loop's residential stops
-![Coverage map](../figures/fig2_map.png){width=6.2}
-Source: TripShot GTFS, Nov 2026; Municipality of Princeton open data (roads, boundary). Lines: TigerTransit routes (grey) and the Loop (amber). Dots: stops with at least 100 departures, coloured by median minutes behind the timetable across all routes at that stop, blue early to red late. Exhibit 4 gives route-by-route medians, which differ slightly.
+Exhibit: Median lateness is greatest at most stops between the Post Office and the Municipal Building
+![Loop map](../figures/report/fig2_map.png){width=6.2}
+Source: TripShot GTFS, November 2026. Lines show the 2 routes. Dots show every stop with 50 or more departures, colored by median lateness for both routes combined, from light blue (early) to dark navy (late). The 4 latest stops are numbered.
 
-# 3. Each departure is scored the same way, every day
+# 3. One method for every departure
 
-**Lateness** is the actual departure time minus the timetable time. **On time** means leaving between 1 minute early and 5 minutes late, the window most US agencies use (Kittelson & Associates et al.). The project scores departures, not arrivals: a bus that arrives early and waits strands nobody; a bus that leaves early does. Riders plan around the worst case, so unreliability costs them more than the average delay suggests (Furth and Muller).
+All departures are treated equally. A departure more than 5 minutes after the published time is late, and one more than 1 minute before is early. These cut-offs are widely adopted by American bus operators (Kittelson & Associates et al.). Arrivals are not used. A bus arriving early and loitering causes little inconvenience, but many riders would fail to catch an early-departing bus. Most riders also allow for the longest likely delay. The true loss to the public is therefore likely to exceed the mean delay (Furth and Muller).
 
-- **TigerTransit.** A stop visit is the stretch of 30-second GPS fixes in which a bus names that stop as its next stop. It departs at the last fix within 40 m of the stop. For 14.8% of departures no fix fell within 40 m, and the departure is the moment the bus names the following stop. Those read 0.5 minutes later at the median (1.9 against 1.4 minutes), so they may slightly overstate lateness, though the gap could also reflect which stops lack a close fix. A trip that serves a stop twice has both visits matched in order.
-- **Loop.** The operator's own ride records give, for every scheduled stop, the logged arrival and departure times and a state: Departed, Skipped or Awaiting.
-- **Trains and NJ Transit buses.** These have no public position feed. Lateness is the operator's last countdown before departure, read against the timetable time. NJ Transit stops with no live bus behind the prediction are left out.
-- **Last stops.** A trip's final stop is drop-off only (nobody boards), so it is not scored for TigerTransit (10,524 visits); the Loop's operator records almost never log a departure there (3 Loop Express exceptions are kept). Trips that run past midnight are scored on the day they started.
-- **Filters.** A TigerTransit departure more than 5 minutes early or 60 minutes late is treated as a bus running a different trip: 385 matches, under 0.5% of all matches; another 37 visits had no timetable entry. The Weekend Shopper (2,110 departures) is a separate shopping shuttle and is left out of the TigerTransit figures.
-- **Arrivals instead of departures.** Scored on arrival, TigerTransit would read 78.3% on time and the Loop 65.3%, because buses that arrive early and wait count as early. The ranking of services does not change.
-- **Uncertainty.** Each on-time share carries a 95% interval from resampling whole service days, because departures on one day are not independent.
+- **All departures.** The operator's trip summary gives arrival and departure times at each stop served, and a status of Departed, Skipped or Awaiting.
+- **Final stop.** Riders can only get off at the last stop of each trip. A departure is almost never logged there, so no departure time is available (3 Loop Express cases are kept). A trip that runs past midnight is assigned to the date it started.
+- **Arrivals instead.** Scored on arrival, 65.3% of visits would be on time, because buses that arrive early and wait count as early.
+- **Uncertainty.** Each on-time share carries a 95% CI from resampling whole days, because departures on the same day are correlated.
 
-**Checks on the measurement.** Instead of field timing, the measured departures were checked against other public records:
+The logged departure times were compared with 2 other public sources.
 
-- **GPS against the driver's log.** For the 8,525 Loop departures (67% of 12,750) where the bus's own GPS placed it within 40 m of the stop, the GPS time agrees with the logged departure within 1 minute 92.4% of the time (median difference -0.1 minutes). The other third had no fix near the stop and could not be checked, so agreement across all departures is unknown.
-- **Stop-state page against the driver's log.** The 30-second poll of the stop-state page agrees with the logged time within 1 minute for 92.3% of 11,759 stops.
-- **TigerTransit GPS against TripShot's published times.** TripShot's public trip-update feed republishes the actual departure time of stops a bus has already passed. For the 5,307 TigerTransit departures where it did (6.7% of all), our GPS-based departure agrees within 1 minute 98.6% of the time (median difference -0.1 minutes).
+- **Vehicle GPS.** For 8,525 of 12,750 departures (67%), GPS placed the bus within 40 meters of the stop. 92.4% of these agree with the logged departure time within 1 minute (median difference -0.1 minutes). No usable position was logged near the stop for the rest.
+- **Trip status at each stop**, logged as described in section 2. It agrees with the operator's log within 1 minute for 92.3% of 11,759 stops.
 
-All three come through TripShot's systems, so they show the measurement is consistent across separate records, not that the operator's clock is right.
+These checks show the public sources broadly agree. They all likely derive from the operator's data, so they cannot verify the accuracy of its clock.
 
 # 4. Findings
 
-## 4.1 Campus buses clear 80%; the Loop Local and NJ Transit buses fall short
+## 4.1 The Loop Local runs 70% on time, against 87% for the Loop Express
 
-Exhibit: On-time departures by service, Sep 30 to Nov 15, 2026
-![Scorecard](../figures/fig1_scorecard.png){width=6}
-Source: project logger and analysis. Red bars fall below an 80% benchmark chosen by the project. Hatched bars are estimated from the operator's countdown, not from GPS.
+Exhibit: Share of departures early and late
+![Scorecard](../figures/report/fig1_scorecard.png){width=6.2}
+Source: all departures, September 30 to November 15, 2026.
 
-| Service | Departures | On time | 95% interval | Early | Late > 5 min |
+| Route | Departures | On time | 95% CI | Early | More than 5 min late |
 |---|---|---|---|---|---|
-| TigerTransit, routes 1 to 6B | 78,696 | 88.5% | 87.7 to 89.3 | 2.5% | 9.0% |
-| Loop Express | 5,412 | 87.2% | 85.4 to 89.0 | 0.7% | 12.0% |
 | Loop Local | 7,338 | 70.0% | 67.7 to 72.3 | 13.1% | 16.9% |
-| NJ Transit 600, 605, 606 (estimated) | 10,651 | 63.6% | 61.8 to 65.3 | 14.5% | 22.0% |
-| NEC trains, Princeton Junction (estimated) | 3,833 | 58% to 79% (range) | not computed | n/a | at least 20.8% |
+| Loop Express | 5,412 | 87.2% | 85.4 to 89.0 | 0.7% | 12.0% |
 Source: results/summary.json
 
-- **TigerTransit.** Route 2 is best at 91.5%, with 6B at 91.2%; route 3 is weakest at 83.9%.
-- **The Loop Local** is the least reliable of the services run in town (the Loop, run by WeDriveU for the Municipality, and TigerTransit, run for the University). It misses both ways: 13% of its departures leave more than a minute early and 17% more than five minutes late.
-- **NJ Transit buses** reach Princeton mid-route, so some lateness arrives from outside the town.
-- **Trains.** 70 of 3,895 scheduled Northeast Corridor departures at Princeton Junction (1.8%) were cancelled. The train figures are the weakest in this report: 42% of countdown estimates came out earlier than the timetable, which a train cannot do, so the board's countdown runs low. Counting those as on time gives 79%; counting them as missed gives 58%. The true on-time share lies between, and the late share is likely above 21%. Weekend trains ran late more than 5 minutes more often than weekday trains (26.4% against 19.2%).
-- **The Dinky** lost 74 of 1,836 runs (4.0%) to cancellation.
+- **The Loop Local fails in both directions.** Early and late departures are both common (13% and 17%), so both must be addressed to improve on-time performance.
+- **The Loop Express rarely departs early.** Most of its misses are more than 5 minutes late, mostly at stops in the center of town.
 
-## 4.2 Lateness concentrates downtown and at some Loop residential stops
+## 4.2 Stops in the center of town run latest
 
-Exhibit: The latest stops are the same every day
-| Service | Stop | Departures | Median | Late > 5 min |
+Exhibit: Latest stops, all days combined
+| Route | Stop | Departures | Median | More than 5 min late |
 |---|---|---|---|---|
-| TigerTransit 1 | Nassau St at Palmer Square, westbound | 1,445 | +3.3 min | 26% |
-| TigerTransit 5 | Nassau St at Palmer Square, westbound | 1,146 | +3.3 min | 25% |
-| TigerTransit 5 | McCosh Walk on Washington Rd, northbound | 1,138 | +3.1 min | 21% |
-| Loop Local | US Post Office | 337 | +3.0 min | 26% |
-| Loop Local | Princeton Senior Resource Center | 241 | +2.8 min | 20% |
-| Loop Local | Avalon Princeton | 325 | +2.8 min | 25% |
-Source: results/tt_stops.csv and summary.json; stops with at least 100 (TigerTransit) or 50 (Loop) departures; route-specific medians
+| Loop Local | US Post Office | 337 | +3.0 | 26% |
+| Loop Local | Princeton Senior Resource Center | 241 | +2.8 | 20% |
+| Loop Local | Avalon Princeton | 325 | +2.8 | 25% |
+| Loop Local | North Harrison St at Spruce Circle | 333 | +2.8 | 26% |
+| Loop Local | Witherspoon St at Green St. | 328 | +2.7 | 24% |
+| Loop Express | Nassau Street at Palmer Sq. (WB) | 647 | +2.6 | 22% |
+Source: results/summary.json. Stops with 50 or more departures. Medians in minutes, for each route.
 
-Lateness builds along each route and is highest on the downtown blocks. Part of it is carried in from earlier stops; we did not compare segment running times, so these data do not show whether the delay comes from downtown traffic or from time spent loading riders.
+On the Loop Local, most stops from the Post Office to the Municipal Building (via North Harrison St, Witherspoon St and Avalon Princeton) are considerably later than the rest. There will generally be some residual lateness from previous stops or earlier trips. It cannot be quantified, as running times over individual sections have not been studied. Nothing can therefore be said about the relative importance of slow running and the time taken to pick up and set down riders.
 
-## 4.3 Rain and the calendar were not linked to later buses in mild autumn weather
+## 4.3 Time of day matters, while rain and the calendar do not
 
-Exhibit: The spread of lateness widens in the afternoon, most on the Loop
-![Lateness by hour](../figures/fig3_hours.png){width=6}
-Source: weekday departures during term, by scheduled hour. Lines are medians; the shaded band and dashed line are 90th percentiles.
-
-- **Rain.** In the 96 hours with rain reported at Trenton, spread over 13 days, TigerTransit ran 88.4% on time, against 88.5% in dry hours. The 95% interval for the difference is -2.2 to +2.1 points; compared within the same hour of day, the difference is -0.4 points. For the Loop we found no adverse effect of rain either. Its on-time share was in fact higher in rain hours (82.0% against 76.9%; interval for the difference +3.3 to +6.8 points), and still 5.4 points higher when compared within the same hour of day, so time of day does not explain it. We did not investigate further; it should not be read as rain helping, and it may reflect fewer riders or less traffic on wet days. These were seven mild autumn weeks with no snow and no heavy storm.
-- **Calendar.** During fall recess, with campus mostly empty, TigerTransit ran 89.0% on time against 88.4% in term. The Loop (Local and Express together) ran 76.4% against 77.5%.
-- **Weekends.** TigerTransit does better at weekends (90.5% against 88.3%), but the Loop, Local and Express together, does worse (72.1% against 78.3%).
-
-Exhibit: Daily on-time share swings widely, and the Loop drifted upward with no intervention
-![Daily on-time share](../figures/fig4_daily.png){width=6}
-Source: daily on-time share, days with at least 100 TigerTransit or 50 Loop departures; the Loop line combines Local and Express
-
-The Loop Local's daily on-time share has a standard deviation of 7.6 points, and its weekly share drifted up about 1.3 points a week (a fitted trend), 9 points between the first and last weeks, with no change in service (65.6% in the first, partial week to 74.4% in the last week, unevenly in between). A before-and-after comparison alone could mistake that drift for a trial's effect, so section 5 proposes alternating trial weeks.
-
-## 4.4 Some Loop Local stops are skipped far more than others
-
-The operator's records mark a scheduled stop Skipped when the bus does not serve it. Over 39 service days (the Loop does not run on Sundays, and its ride records start October 1), 614 scheduled visits were marked Skipped, 561 of them on the Loop Local. The Loop Local skipped 7.1% of its scheduled visits. Another 79 Loop Local visits were never marked either way, so the true rate lies between 7.1% and 8.0%. Eight of 355 Loop Local trips, and 31 of 1,325 Express trips, show no stop served at all.
-
-Exhibit: A handful of stops, and the last evening runs, account for most skips
-![Skipped stops](../figures/fig5_skips.png){width=6.4}
-Source: TripShot ride records, Oct 1 to Nov 14, 2026. Left: share of scheduled visits skipped at the eight most-skipped stops (count in brackets); red bars serve senior housing or senior services. Right: share skipped by scheduled hour.
-
-- **Specific stops, not one group.** Three senior stops are among the most skipped: the Senior Resource Center (30.5% of visits), the Center for Modern Aging (14.5%) and Thanet Senior Living (12.8%). Two other senior stops, Elm Court and Harriet Bryan House, were almost never skipped. Non-senior residential stops such as Grigg's Farm (15.4%) and Redding Circle (13.5%) are skipped about as often. Within the Loop Local, the five senior stops together were skipped on 11.7% of visits, twice the 5.8% of its other stops (95% interval for the gap, from resampling days: 4.8 to 7.2 points). That interval treats stops as fixed; the gap rests mostly on one stop. Leaving the Senior Resource Center out, the other four senior stops were skipped on 7.0% of visits, close to the 5.8% elsewhere; leaving out any other single senior stop changes the senior rate by under 3.5 points.
-- **Not only an evening effect.** Before 7 pm, senior stops were skipped on 8.4% of visits against 3.1% for other stops.
-- **Evenings.** On the Loop Local, visits scheduled at 7 pm or later were skipped 25.5% of the time (270 skipped visits), against 4.3% earlier in the day.
+Exhibit: Hours with the greatest lateness, Loop Local
+![Lateness by hour](../figures/report/fig3_hours.png){width=6}
+Source: all 7,338 Loop Local departures, September 30 to November 15, 2026, by published hour. Each bar is the share of departures in that hour more than 5 minutes late. The dashed line is the 17% for all hours.
 
 
-## 4.5 A table of past lateness predicts almost as well as machine learning
+- **1 to 3 pm.** Departures more than 5 minutes late occur on 33 and 35 of 39 days in those two hours, largely at stops in town. That is 29% and 39% of departures in those hours, against 17% overall.
+- **7 am.** Departures more than 5 minutes late occur on 18 of 39 days, 26% of departures in that hour.
+- **11 am.** It has the fewest departures (179), and only 1 was more than 5 minutes late.
+- **Rain.** Over the 96 hours of rain recorded at Trenton (13 days), buses were more often on time (82.0% against 76.9%). The 95% CI for the difference is +3.3 to +6.8 points, and the gap is +5.4 points when comparing the same times of day. No further analysis has been made. Rainy days may have fewer people to pick up, or faster running. Results may differ in winter, and there was no severe weather in this period.
+- **Fall recess.** Little effect (76.4% on time for all trips on both routes, against 77.5% in term).
+- **Saturdays.** Worse than weekdays (72.1% against 78.3%).
 
-The project predicted each TigerTransit departure's lateness 30 minutes before it was due, using only data available at that moment. Models learned from September 30 to October 31 (53,854 departures) and were tested on November 1 to 15 (24,842 departures they never saw). The test set excludes the 0.5% of matches the filter in section 3 removed.
+Exhibit: On-time performance varies widely from day to day, with an upward trend
+![Daily on-time share](../figures/report/fig4_daily.png){width=6}
+Source: daily share of all Loop departures on time, days with 50 or more departures, both routes
 
-Exhibit: Boosted trees beat simple rules by a little; the route network adds nothing
-![Forecast results](../figures/fig6_forecast.png){width=6.4}
-Source: results/forecast.json and gnn.json. Left: average size of the prediction error, lower is better. Right: share actually more than 5 minutes late among the 10% of departures each method rated most at risk.
+The daily share varies widely (standard deviation 7.6 points) and trends upward by about 1.3 points per week. The total change over the 7 weeks was 9 points, from 65.6% (the first, partial week of 3 service days) to 74.4% (the last complete week), with no clear pattern in between. Given this trend, comparing a trial period only with earlier performance would mislead. The trials proposed in section 5 therefore alternate weeks.
 
-| Method | Average error | Late-warning score |
-|---|---|---|
-| Timetable (assume on time) | 2.17 min | |
-| Delay of the last bus at the same stop | 2.04 min | |
-| History: median for the route, stop and hour | 1.39 min | 0.74 |
-| Boosted trees, local features | 1.36 min | 0.74 |
-| Boosted trees, local and network features | 1.36 min | 0.75 |
-| Graph network over the stop network | 1.45 min | |
-| Same network with the stop links removed | 1.44 min | |
-Source: results/forecast.json, gnn.json. The forecast covers TigerTransit only; the Loop has one bus per route and too few departures to train on. Average error = mean absolute error. Late-warning score = AUC, the chance that a randomly chosen late departure is rated riskier than a randomly chosen on-time one (0.5 is guessing, 1 is perfect).
+## 4.4 Early buses waiting would improve the Loop Local, and longer published times help only if buses wait
 
-- **The best model helps a little.** Boosted trees cut the error by 37% against the timetable and by 2% against the history table. The 95% interval of the gain over the history table, 0.02 to 0.04 minutes (computed for the trees with network features, which score the same), excludes zero.
-- **The route network does not help, tested two ways.** Adding upstream stops' recent lateness to the trees changed the error by 0.001 minutes (95% interval -0.002 to +0.004). A graph network that passes lateness along the stop network did slightly worse than the same network with its links removed (1.445 against 1.440 minutes, three training runs each; the links added 0.001 to 0.009 minutes of error). It beat the stop and hour history (1.47) but lost to the route, stop and hour history (1.39). Appendix C gives the details.
-- **Warnings work only as a short list.** Of the 10% of departures rated most at risk, 30% were more than 5 minutes late, against 9.2% overall. As a yes or no alarm at 5 minutes, the model catches only 4% of late buses.
+**Method.** Actual trips over a test period were replayed in 3 steps.
 
-## 4.6 On the Loop Local, having early buses wait is the robust fix; re-timing helps only with waiting
+1. Start each trip at its actual start time, with actual running times between stops. All trips from November 1 to 15 were held back for this purpose and not used to design any improvement.
+2. Apply the change, for example waiting when ahead of the published time, or revised published times based on October running times, or both.
+3. Delay the same vehicle's following trips if a trip runs longer, continue to the end of the period, and score every departure as in section 3.
 
-Each idea was replayed on the November test weeks, departure by departure and for all routes at once, because a bus often drives several routes in a day. The replay keeps every trip's real start and real running times and adds two effects:
+The replay runs departure by departure on both routes and allows 2 effects.
 
-- **Waiting.** A bus ahead of its timetable waits until the scheduled time, and the wait carries to its later stops. Drivers wait either on every trip or on a random half of trips (averaged over 20 random draws). The feed marks every stop as a timepoint, and the Loop's stop times are set stop by stop rather than evenly spaced, so the main replay allows waiting at every stop. Agencies usually hold at a few timepoints only; waiting at 4 evenly spaced stops per trip gives the Loop Local 75.4% on time (against 77.1%), with 5.5% still early and 19.1% over 5 minutes late. WeDriveU should confirm which stops drivers treat as timepoints.
-- **Knock-on.** If waiting or a slower timetable makes a trip end later than it really did, the same bus's next trip starts later by whatever its real layover cannot absorb (layovers beyond 3 minutes absorb delay).
+- **Waiting until the published time**, which carries on to later stops in the trip. Every stop on these routes is designated a timepoint, and published times vary considerably between adjacent stops. In practice drivers would likely treat only some stops as timepoints. Restricting waiting to 4 evenly spaced timepoints on each trip gives 75.4% on time, 5.5% early and 19.1% more than 5 minutes late. WeDriveU should confirm which stops drivers treat this way.
+- **Delay to the following trip.** If a trip ends later than it actually did, the next trip starts later by the excess over its actual layover. Layovers longer than 3 minutes are assumed to absorb any delay.
 
-A re-timed schedule keeps each trip's start and sets each later stop at the time buses reached it from the first stop in October, at a chosen percentile, never earlier than the stop before. Trips with an unusual pause were left out of that fit. The percentile for each route (50th to 90th) was chosen on a validation week to maximise the on-time share, with no penalty for longer trips, so it favours more padding. The validation week was October 25 to 31 (the first day falls in fall recess), and it was used before the test weeks were scored. The replay also counts each trip's unobserved last leg, so a late finish eats into the real layover.
+Revised published times set each stop on each trip to the chosen percentile of the time taken to reach it from the trip's first stop in October, never earlier than the preceding stop. Trips with abnormal delays were left out. The percentile (50th to 90th) was chosen to give the best overall performance on a further reserved week (October 25 to 31, starting during fall recess), with no penalty for longer trip times. This builds in a bias toward the largest increase. The validation week was chosen before the test period was scored. The replay also includes the time to complete each trip's final segment, which may reduce the layover further.
 
-Exhibit: Waiting helps the Loop Local; re-timing without waiting hurts everywhere (waiting on every trip shown)
-![Timetable test](../figures/fig7_timetable.png){width=6.4}
-Source: results/timetable_test.csv, November 1 to 15, 2026 (held out)
+Exhibit: Effect of waiting and longer published times
+![Timetable test](../figures/report/fig7_timetable.png){width=6.4}
+Source: results/timetable_test.csv, all departures November 1 to 15, 2026
 
-| Route | Today | Early buses wait: half / every trip | Re-timed + wait: half / every trip | Re-timed, no waiting | Percentile chosen |
+| Route | Current times | All early buses wait | Longer times and wait | Longer times only | Percentile |
 |---|---|---|---|---|---|
-| Loop Local | 72.1% | 74.9% / 77.1% | 77.0% / 81.9% | 68.7% | 80th |
-| Loop Express | 88.4% | 88.9% / 89.6% | 85.6% / 94.2% | 75.9% | 90th |
-| TigerTransit 1 | 86.3% | 85.3% / 83.7% | 88.0% / 89.6% | 82.7% | 80th |
-| TigerTransit 2 | 91.1% | 91.8% / 91.6% | 92.7% / 92.9% | 89.4% | 80th |
-| TigerTransit 3 | 86.4% | 87.3% / 87.8% | 79.1% / 87.8% | 65.2% | 80th |
-| TigerTransit 4 | 86.9% | 87.3% / 87.3% | 82.4% / 94.1% | 64.5% | 90th |
-| TigerTransit 5 | 87.5% | 86.3% / 85.3% | 87.8% / 89.0% | 85.1% | 80th |
-| TigerTransit 6A | 88.0% | 88.1% / 88.5% | 75.9% / 93.2% | 41.6% | 90th |
-| TigerTransit 6B | 91.1% | 91.6% / 90.9% | 80.6% / 93.5% | 36.1% | 90th |
-Source: results/timetable.json. The Loop Local ran 72.1% in these test weeks, against 70.0% over the whole period; each trial should be compared with the weeks just before it, not with the 70% average.
+| Loop Local | 72.1% | 77.1% | 81.9% | 68.7% | 80th |
+| Loop Express | 88.4% | 89.6% | 94.2% | 75.9% | 90th |
+Source: results/timetable.json. Over these 2 weeks, the Loop Local was on time at 72.1% of stops, above the 70.0% average for all days. Each change should be compared with the performance just before it.
 
-- **Waiting helps the Loop Local, not TigerTransit, and has a cost.** Waiting on every trip lifts the Loop Local by 5 points (72.1% to 77.1%; 95% interval for the gain, resampling test days, +1.7 to +8.2), but it turns early departures into later ones: the share more than 5 minutes late rises from 17.1% to 22.9%, because waits carry into later trips. Re-timing as well brings the late share back to 18.1% while reaching 81.9% on time (gain +9.9 points, interval +6.9 to +13.1). On half the trips, waiting gains about 2.8 points (74.9%; 73.9% to 76.6% across 20 draws). TigerTransit already runs near 88% and leaves early only 2.5% of the time, so waiting changes little; on routes 1 and 5 it costs 2 to 3 points, because the wait spills into the bus's next trip when layovers are short. With that knock-on switched off, waiting never lowers the on-time share, though more buses then run over 5 minutes late (Loop Local 17.1% to 20.9%). Schedule-based holding pays where trips have spare layover (Zhao et al.; Cats et al.). Headway-based holding (Daganzo) suits frequent routes; the Loop runs roughly hourly, so holding to the timetable is the right form here.
-- **Re-timing needs waiting.** A re-timed schedule gives buses more time; if they do not wait, they run early and the on-time share falls on every route, sharply on routes 3, 4, 6A and 6B.
-- **On the Loop Local, more padding scores better, at a price.** With waiting on every trip, re-timing the Loop Local at the 50th to 90th percentiles gives 75.7%, 78.7%, 79.9%, 81.9% and 82.8%. Each step adds minutes to every trip, so the choice is a trade the town and WeDriveU must make, not a number the data can pick.
-- **The cost is a few minutes, and it comes out of layover.** The Loop Local runs 9 trips a day on one bus, each scheduled for 74 to 78 minutes depending on time of day, with 7 minutes between afternoon trips (3 in the morning). On weekday afternoons the median trip, first stop to last departure, grows from 74 to about 78 minutes at the 80th percentile; it now takes 75.5 in practice. Those 4 minutes would leave about 3 minutes of layover, the minimum the replay assumes a driver needs. Anything more means a dropped trip.
+- **Waiting helps, at a cost.** Early buses waiting would raise Loop Local on-time performance by about 5 points (72.1% to 77.1%, 95% CI from resampling test days +1.7 to +8.2). Departures more than 5 minutes late would rise from 17.1% to 22.9%, because waits carry into later trips. Longer published times would bring this back to 18.1% and raise on-time performance to 81.9% (+9.9 points, 95% CI +6.9 to +13.1). This is consistent with earlier findings that holding to the published schedule works where layover is sufficient (Zhao et al., Cats et al.). Holding by headway suits high-frequency service (Daganzo) and does not apply to a roughly hourly service.
+- **Longer times need waiting.** Longer published times alone would cause more early departures and lower on-time performance (68.7% on the Loop Local and 75.9% on the Express).
+- **More padding scores better on the Loop Local.** With waiting throughout, setting all times at the 50th, 60th, 70th, 80th and 90th percentiles gives 75.7%, 78.7%, 79.9%, 81.9% and 82.8%. Adding several minutes to every trip is undesirable, so the choice is a judgment for the Municipality and WeDriveU.
+- **The added time comes mostly out of layover.** Layover is currently 7 minutes between most consecutive afternoon trips (3 minutes for early morning trips). Scheduled trip times, from first arrival to last departure, range from 74 to 78 minutes by time of day. On weekday afternoons the median trip grows to about 78 minutes at 80th-percentile times, against 75.5 minutes actually taken. About 3 minutes of layover would remain, the minimum allowed in this calculation. Any more would require dropping trips.
+
+The table below shows the increase at each stop by time of day. Most stops change by 1 minute or less. The substantial increases are below.
+
+- **3 to 7 pm.** About 2 minutes up to the Post Office, rising to 4 to 5 minutes over most of the rest of the trip, from the second Shopping Center stop to the YMCA. Total trip time grows to about 78 minutes.
+- **9 am to 3 pm.** 3 to 4 minutes from the Post Office to the Municipal Building, with buses catching up later. Total trip time does not grow.
+- **Light blue stops** are generally reached early. They need no increase if all early buses wait, and neither do any stops on trips from 7 pm.
+
+Exhibit: Needed increases in published times, mostly 2 to 5 minutes, around midday and from 3 pm
+![Re-timing grid](../figures/report/fig9_retime_grid.png){width=5.2}
+Source: results/retime_grid.csv, all weekday Loop Local trips by time of day. Each cell is the increase in published time at that stop, rounded to the nearest minute (the 80th percentile time to reach the stop from the first stop, based on October data). Light blue means most buses arrive early, and darker blue means more minutes to add. Few trips (7 to 22 per stop) contribute after 7 pm.
 
 \pagebreak
 
-# 5. Recommendations
+# 5. Recommended actions
 
-Exhibit: Five actions, smallest first
-| # | Action | Owner | When | Cost |
+Exhibit: Summary of recommended actions
+| No. | Description | Responsibility | Timing | Cost |
 |---|---|---|---|---|
-| 1 | Twelve-week trial: Loop drivers wait when early, alternate weeks | Contract manager, WeDriveU | March 2027 | About 30 staff hours; no vehicles |
-| 2 | Re-time the Loop Local, once waiting works | Municipality, WeDriveU | Fall 2027 | 4 min per afternoon trip |
-| 3 | Publish a weekly reliability page | Municipality (owner to be named) | From spring 2027 | Server under $30 a month plus 1 staff hour a week, or a contractor at $400 to $700 a month |
-| 4 | Share the stop results with the University | Municipality | December 2026 | None |
-| 5 | For information only: share the train estimates with NJ Transit | Municipality | December 2026 | None |
-Source: findings 4.1 to 4.6. Details and measures of success are below. Staff-hour and server figures are the project's estimates.
+| 1 | 12-week trial of early buses waiting at all stops, in alternate weeks | Contract manager, WeDriveU | From March 2027 | About 30 staff hours, no additional equipment |
+| 2 | Issue revised published times for the Loop Local, as in section 4.4 | Municipality, WeDriveU | From fall 2027 | About 4 minutes added to most afternoon trips |
+| 3 | Publish a weekly performance page | Municipality (owner to be named) | From spring 2027 | Small server (under $30 a month) and 1 staff hour a week, or an outside contractor at about $400 to $700 a month |
+Source: findings in sections 4.1 to 4.4, with details below. Staff time and server costs are the authors' estimates.
 
-- **1. Waiting trial.** No new vehicles; about 1.25 minutes of waiting per trip on average (at most 3). Staff time about 30 hours: 4 to set up, 2 a week to check the weekly page and compliance, 2 for the final analysis; WeDriveU briefs its drivers each switch week. Check the WeDriveU contract and any labour agreement first, since it changes a work rule; that sets the start, March 2027 at the earliest. Run 12 weeks, March to May 2027, alternating weeks of waiting and normal running in a balanced order (wait, normal, normal, wait, repeated), so the Loop's drift (9 points over these seven weeks) falls nearly equally on both; analyse it with a time trend. Compliance check each week: the share of waiting-week trips with any early departure. If drivers cannot keep the weekly switch straight, use two-week blocks instead. Main success test: departures more than a minute early fall from about 11% (the November test weeks; 13% over the whole period) to about 5% or less in waiting weeks (about 5.5% is what waiting at only 4 timepoints per trip leaves); 12 weeks can detect that. Secondary checks: the share over 5 minutes late stays at or below 23%, and on-time share is higher in waiting weeks, though 12 weeks can reliably detect only a 5-point on-time gain (Appendix D). Stop if trips overrun their layovers. Waiting adds about 1.25 minutes per trip on average (at most 3) for riders already on board.
-- **2. Re-timing.** About 4 minutes per weekday afternoon trip. Layover is driver recovery time, so this needs WeDriveU's agreement; dropping a trip instead is a service cut that needs public notice. Judge it like action 1, in alternating weeks: re-timed weeks against waiting-only weeks. Success: on-time share about 5 points higher in re-timed weeks (the replay gives 77% to 82% with full waiting), with no dropped trips.
-- **3. Weekly page.** A small cloud server, under $30 a month, and about 1 staff hour a week; the project hands over the code and a sample page. Publish weekly totals by route and stop only, never by day, hour or driver. Because each Loop route runs one bus, a week's route total can still describe one driver's shifts if one person drives it all week; WeDriveU and a labour review should agree the page before it is posted. Success: posted weekly for one term.
-- **4 and 5. Sharing.** No cost. TigerTransit and NJ Transit schedules are not the town's to set; these only share data. The train figures are a wide range (58% to 79%), so they are for information, not a basis for any request. Success: Nassau Street timing reviewed by the University.
+- **1. Instruct drivers to wait until the published time.** No additional equipment is required. Buses would wait an average of 1.25 minutes per trip, up to 3 minutes. Staff time is about 30 hours in total, with 4 hours to set up, about 2 hours a week to check the summary page and compliance, and 2 hours at the end. Drivers would be briefed at the start of each waiting week. The change is likely subject to the contract and any labor agreement, so it may not start before March 2027. For 12 weeks, March to May 2027, apply it in alternate weeks, equally often and evenly spread. This limits the effect of the recent upward trend, which should otherwise be included in the analysis. Each week, check compliance by counting trips with 1 or more early departures. If changing weekly instructions are hard for drivers to follow, use 2-week blocks. The main test of success is that early departures (13% over the full period and 11% in the 2-week test) fall to about 5% or less in waiting weeks (5.5% expected with only 4 timepoints). 12 weeks is enough to detect that change. Other tests are that the share more than 5 minutes late stays at or below about 23%, and the on-time share improves, though only a gain of 5 points or more can be reliably detected. Stop the trial if trips run into their layovers. Riders on waiting buses would be delayed an average of 1.25 minutes, up to 3.
+- **2. Lengthen published times.** On most weekday afternoon trips, add 2 minutes up to about the Post Office and 4 to 5 minutes over most of the rest of the trip. On midday trips, add 3 to 4 minutes through the center of town (section 4.4). The total is about 4 minutes per trip. This reduces the driver's time between trips, so it should be agreed with WeDriveU. Dropping a trip would require public notice of a service change. Like action 1, it is best assessed in alternate weeks, against waiting only. Expect about a 5-point gain (77% to 82%, assuming all early buses wait) without dropping any trips.
+- **3. Weekly summary page.** Server cost is minimal (under $30 a month), plus 1 staff hour a week. The authors would provide the code and a sample page. The page would show weekly totals by route and stop only. Each route has only 1 vehicle, so a week's figures could in principle show one driver's punctuality if a single driver worked the whole week. This should be discussed with WeDriveU and the relevant labor authorities. Success means the page continues for 1 academic term.
 
-**A note for WeDriveU.** These results describe the timetable and the service, not driver conduct.
+**A note for WeDriveU.** These comments all relate to the service as a whole, judged against published times. No comment is intended on the performance of any driver or group of drivers.
 
-**Contract and data.** We have not seen the WeDriveU contract and do not know whether it sets an on-time standard. If these figures are ever tied to the contract, note that the Loop numbers come from the operator's own device log, so they should be checked each term against the public-record cross-checks in section 3. The feeds are public web pages and feeds published by TripShot and NJ Transit; before the town republishes figures built on them, a short data agreement with TripShot is advisable.
+**Contract and data.** The WeDriveU contract has not been seen, nor is it known whether it sets requirements on punctuality. Results here should be treated with caution as a measure of compliance with its terms. All the information is supplied by the operator and should be checked as described in section 3. All the data come from public sources provided by TripShot, so the Municipality should reach an agreement with TripShot before publishing figures derived from them.
 
-The weekly page already exists; Appendix E shows the version for November 8 to 14.
+Appendix D shows the proposed weekly page for November 8 to 14.
 
-# 6. What this report cannot show
+# 6. Limitations
 
-- **No field timing.** The departure times were checked against other public records (section 3), all from TripShot's systems, not against an independent clock.
-- **Trains and NJ Transit buses are estimates.** Their lateness is the operator's last countdown, not an observed departure. The train countdown runs low, so train lateness is understated. The Dinky's board clears at departure, so only its cancellations are measured.
-- **GPS departures are approximate.** TigerTransit departures come from 30-second fixes. For the 14.8% with no fix within 40 m, departure is when the bus names the next stop, which overstates lateness by about half a minute.
-- **Riders are not counted.** The Loop feed reports a rider count per trip (a peak of 6 riders on a typical Loop Local trip, 2 on the Express), but what it counts is undocumented. A late bus with no riders matters less than one with ten; this report weighs them the same.
-- **The fixes are a replay, not a trial.** The replay assumes traffic would not change. Results swing with how often drivers actually wait; only a trial can settle them.
-- **Some Loop visits are unmarked.** 79 Loop Local visits were never marked served or skipped, and 39 Loop trips show no stop served. They are counted separately, not as late or skipped.
-- **Seven weeks of autumn.** No snow, little rain, one recess. Winter may differ.
+- **No independent timing.** Departure times were cross-checked only against other public data, all likely based on the operator's information.
+- **Operator's records.** A third of departures could not be cross-checked against GPS positions.
+- **Riders not counted.** Each trip summary gives a rider count, but what it represents is unclear. The maximum on a typical trip is 6 on the Loop Local and 2 on the Express. A bus several minutes late with no riders matters less than a full one, but both are weighted equally here.
+- **Replay, not trial.** The changes were tested only by replaying a past period, assuming road conditions stay the same. The results are very sensitive to how often drivers actually wait. Only a real trial would be conclusive.
+- **Unmarked visits.** 79 visits were recorded as neither Departed nor Skipped, and 39 trips had no Departed stops. These are counted separately here.
+- **Short period.** Only 7 weeks of data, in mild weather with no snow.
 
-# 7. Implications for riders, privacy and fairness
+# 7. Considerations
 
-**Stakeholders.** Riders gain a published standard. The Council gains a number to manage the Loop contract with. WeDriveU and the University's Transportation and Parking Services gain a stop-level list of where their timetables are too tight. NJ Transit gains a station-level view of Princeton it does not publish itself.
+**Stakeholders.** Riders would benefit from a published target. The Municipality would gain a useful measure of overall service. WeDriveU could readily identify stops where the published timetable is too tight.
 
-**Privacy.** The project logs vehicles, not people. One raw operator feed carried driver and device identifiers throughout the study period. The analysis never reads them, and the shipped sample data has them removed. Every raw Loop file in the study log, through its last poll on November 15, still contains them. The logger code now drops them before saving (tested), and the updated logger has run on the server since the evening of November 15; its newest files carry no identifiers. A public reliability page should report routes and stops, never drivers; per-driver figures would turn a service measure into staff surveillance. This report shows lateness and skips by hour, pooled over seven weeks, which cannot be tied to a shift; a weekly page by hour could be, so the page shows weekly totals only.
+**Privacy.** The logged data relate only to vehicles. As noted in section 2, 1 operator feed provided driver and equipment IDs throughout the period. These were not used in any calculation and are excluded from the sample data. They do appear in every file logged up to November 15 (the last log) and would be revealed if those raw files were published. Since the evening of November 15 the process has removed them before logging (tested), so all later files are free of this information. A published summary page should be limited to routes and stops. Figures for individual drivers would amount to monitoring individuals and should not be published. Pooling all hours together over 7 weeks is unlikely to reveal differences by shift. A weekly breakdown by hour might, so the weekly page pools all hours.
 
-**Fairness.** Averages hide who bears the problem. The five senior-housing and senior-service stops the Loop serves are all on the Loop Local, the least reliable bus run in town, and the most-skipped stop on the route is the Senior Resource Center. Census estimates for one tract point the same way. The tract holding the Senior Resource Center and Elm Court is 37.7% aged 65 or over (90% margin of error ±6.5 points), against 13.0% (±1.1) for Princeton as a whole. Its share of households without a car, 27.7%, is too uncertain to lean on (±17.7, against 11.9% ±2.8 town-wide) (American Community Survey 2020 to 2024). The tract with Thanet Senior Living and the Center for Modern Aging is close to the town average (14.1% aged 65 or over, 4.1% without a car). We did not survey who rides, so we cannot say how many riders are older. Any reliability standard should be reported per stop, not only per route: a route can meet its target while particular stops do not.
+**Fairness.** Since there are large differences from part to part of the route (section 4.2), an acceptable figure over all routes and stops is compatible with unacceptable conditions over a sizable area. The Loop Local serves all 5 senior housing and senior service stops. The tract with the Senior Resource Center and Elm Court has 37.7% of residents aged 65 or older (90% CI ±6.5 points), against 13.0% (±1.1) for the whole Municipality. Another measure of need is the share of households with no car, 27.7% against 11.9% (±2.8) town-wide, although the tract's 90% CI is as much as ±17.7 points (ACS 2020 to 2024). The tract with Thanet Senior Living and the Center for Modern Aging is similar to the town average (14.1% aged 65 or older and 4.1% without a car). It has not been possible to estimate what share of Loop riders are senior citizens. Reliability targets are therefore needed stop by stop as well as overall.
 
-**Risk of misuse.** Low rider counts on the Loop Express could be read as a case for cutting service. The count is unverified, and the Express has run for only seven months. These data support fixing the timetable, not cutting the route.
+**Risk of misuse.** The number of riders appears small on the Express, which could be taken as grounds for reducing or discontinuing the service. The rider numbers proved hard to interpret, and the service had operated for only 7 months. The only conclusion these data support is that the published times need revision.
 
 \pagebreak
 
-# Appendix A. Reproducing every number
+# Appendix A. Replication
 
-The repository `princeton-on-time` contains the code, a three-day sample of the data (Nov 11 to 13 log files, which touch four service days), tests, and the summary results behind every figure and table. The per-departure tables are regenerated by the run but not shipped, because each Loop route runs one bus and departure times by route could reveal a driver's shift. The public repository is a fresh copy of the team's working repository, without the earlier commits that held those tables. The code is public at github.com/skylerlchan/princeton-on-time (contact: Skyler Chan, sc8742@princeton.edu); this report was built from the version tagged `final-report`.
+The repository princeton-on-time contains all code, 3 days of data (log files for November 11 to 13, which touch 4 service days), tests, and the results behind every summary. Results for each departure are produced by running the program but are not included. There is usually only 1 vehicle on a route at a time, so they could identify individual drivers. The public repository was therefore created afresh, without the earlier versions that contained them. All code is public at github.com/skylerlchan/princeton-on-time (Skyler Chan, sc8742@princeton.edu). Every calculation in this report comes from the version tagged "final-report".
 
-| Step | Command or file | Output |
+| Task | Command or file | Output |
 |---|---|---|
-| Install | `pip install -r requirements.txt` (Python 3.12); `requirements-optional.txt` adds the map, the graph network and the logger | |
-| Run on the sample | `python run_all.py` | results_sample/ and figures_sample/ in about a minute |
-| Run on the full log | `POT_DATA=/path/to/data python run_all.py` | every number in this report, in about 7 minutes |
-| Test | `python -m pytest -q` | on-time rule, distances, the forecast's time window, the replay reproduces observed days, sample run |
-| Measure | `pot/measure.py` | departures, Loop visits and skips, trains, NJ Transit buses, weather |
-| Summarize and check | `pot/summarize.py`, `pot/validate.py` | summary.json, validation.json |
-| Forecast | `pot/forecast.py`, `pot/gnn.py` | forecast.json, gnn.json |
-| Timetable replay | `pot/timetable.py` | timetable_test.csv, timetable.json |
-| Figures, weekly page | `pot/figures.py`, `pot/map.py`, `pot/weekly.py` | figures 1 to 7, weekly.html |
-| Logger | `logger/logger.py` | daily files, one per feed |
+| Install packages | `pip install -r requirements.txt` (Python 3.12), plus `requirements-optional.txt` for the map and the logger | |
+| Run all, sample data | `python run_all.py` | results_sample and figures_sample, in under 1 minute |
+| Run all, full data | `POT_DATA=/path/to/data python run_all.py` | every result in this report, in about 7 minutes |
+| Run tests | `python -m pytest -q` | checks key rules, including that the replay reproduces the observed days, and the sample run |
+| Measure departures, visits, skips, weather | `pot/measure.py` | |
+| Summarize and validate | `pot/summarize.py`, `pot/validate.py` | summary.json, validation.json |
+| Test timetable changes | `pot/timetable.py` | timetable_test.csv, timetable.json |
+| Exhibits and weekly page | `pot/figures.py`, `pot/map.py`, `pot/weekly.py` | Exhibits 1 to 9, weekly.html |
+| Log public data | `logger/logger.py` | one file per day per source |
 Source: repository README and DATA.md
 
-The full 2.3 GB log stays with the team because its Loop files through November 15 contain driver identifiers. Only a copy with those fields removed (the same scrub as the sample data) will be shared, on request; the town should never receive the unscrubbed files, which could otherwise become public records. The team will scrub its own copy of those files once grading ends in December 2026.
+The authors will retain all public files received (about 2.3 GB), because those received through November 15 include driver and equipment IDs. A copy of all files with these removed, as in the sample data, can be provided on request. The original files should not go to the Municipality, where they could become subject to publication as public records. The authors will remove this information from their own copy once grading is complete (December 2026).
 
-# Appendix B. AI note
+# Appendix B. Use of AI
 
-We used Claude Code (Anthropic's Claude) throughout. It found and tested the feeds, wrote the logger and the analysis code, ran the analysis, drew the figures, and drafted this report from our outline. We chose the problem, the services, the on-time rule and the train and test split, and we decided which results to report, including the ones that did not work.
+The project used AI, specifically Claude Code, substantially in every part. This includes finding useful public sources and testing the logger, all programming and running of the analysis, drawing the figures, and the first draft of this report from the team's detailed outline. The team chose the subject, the routes, the on-time definition and the validation and test periods. The team also made every decision on which results to include, including several negative results.
 
-Eight rounds of independent review of earlier drafts found real errors, and each was fixed before this version:
+Repeated independent AI reviews of successive drafts found several significant errors, all corrected.
 
-- The first analysis matched every day to the latest timetable, which silently dropped three quarters of TigerTransit departures.
-- It scored arrivals rather than departures, and took each train's worst countdown instead of its last one.
-- It counted some affordable-housing stops as senior stops and compared senior stops with the Express.
-- Its timetable replay padded every stop separately, simulated one route at a time and counted knock-on lateness twice.
-- It cut GPS stop visits at midnight UTC, and mixed trips seen from their first and second stops when re-timing.
-- Its replay ended each Loop trip at the last stop with a departure, missing the final leg, and mixed different stop patterns of one route when re-timing. Fixing both lowered the Loop Local waiting result from 79% to 77%.
-- It scored each TigerTransit trip's last stop, where nobody boards, as a departure. Removing those raised TigerTransit from 85.7% to 88.5% on time and removed most of the apparent gain from waiting on TigerTransit.
-- It reported waiting on half the trips from one random draw; the report now averages 20.
+- Matching every day to the final timetable.
+- The calculation of arrivals.
+- Grouping several non-senior affordable housing stops with senior stops, and comparing them with stops on the Express.
+- Padding each stop independently and simulating only 1 route at a time when replaying timetable changes, which double-counted the knock-on effect of delay.
+- Mixing trips seen from their first and second stops when deriving revised times.
+- Leaving out the running time after the last stop with a logged departure, and mixing trips with different patterns of skipped stops.
 
-The full pipeline was then rerun from raw data. Its tests check the rules every number depends on, and one test checks that every headline number in this report matches the results files. We read every figure and table against those files ourselves before submission.
+The last 2 corrections together lowered the Loop Local waiting result from 79% to 77%.
 
-# Appendix C. Forecast details
+After these errors were corrected, every quantity was recalculated from the raw data. Tests check the key rules and other properties. One test checks almost every value reported in this document against the results files. Team members checked every exhibit against the files of calculated results.
 
-- **Setup.** Issue time is 30 minutes before each scheduled departure. Every feature uses only departures logged before that moment. History tables for training rows are built out of fold (five folds by day), so no row sees its own day.
-- **Network features in the trees.** Recent lateness at the stops one and two steps upstream, and its gap from their usual lateness. Adding them changed the error by 0.001 minutes (95% interval -0.002 to +0.004) and the late-warning score by +0.002 (interval -0.003 to +0.007).
-- **Graph network.** Every TigerTransit stop is a node; an edge joins stops that follow each other on any trip. Each node carries its lateness against usual over three 10-minute slots before the issue time. Two graph-convolution layers mix neighbours, a GRU reads the three slots, and the output corrects the stop and hour history. It also sees the trip's own latest delay. The ablation is identical except that each stop is linked only to itself. Three training runs each: 1.445 against 1.440 minutes. The links added 0.005 minutes of error (95% interval 0.001 to 0.009): they made it slightly worse.
-- **Why the network may not help.** Not tested: Princeton's routes are short, so a bus's lateness comes mostly from its own trip.
+# Appendix C. Power of the trial
 
-# Appendix D. Trial power
+Assuming normal distributions, a trial would detect a difference of about 2.8 times the standard error of the difference of means (5% two-sided significance level, 80% power). This uses the day-to-day standard deviations observed for the Loop Local, 7.6 points for the share on time and 5.9 for the share early. Over 12 alternating weeks (36 operating days each) the detectable differences are about 5 points and 4 points. This assumes all days are independent. Days in the same week are similar, so the true power would be somewhat lower. Over 6 alternating weeks (18 days each) the detectable differences would be about 7 points and 5.5 points. The share on time might show a smaller effect if many drivers do not wait, so early departures are the main comparison.
 
-The detectable change is 2.8 standard errors of the difference between two 36-day means (two-sided 5% test, 80% power), using the observed day-to-day spread of the Loop Local: 7.6 points for on-time share, 5.9 for early departures. That gives about 5 points for on-time share and 4 points for early departures over 12 alternating weeks (36 service days in each arm). It treats days as independent; days within a week are alike, so real power is somewhat lower. A 6-week version (18 days per arm) could detect only about 7 and 5.5 points. If drivers wait on only half the trips (a gain of about 2.8 points), a 12-week trial has only about a 35% chance of detecting the on-time change, which is why early departures are the main test.
+# Appendix D. Example weekly page
 
-# Appendix E. Sample weekly page
-
-Exhibit: The weekly page (Loop routes only until the University agrees to TigerTransit figures)
+Exhibit: All Loop routes, totals and by stop, per week
 ![Weekly page](../figures/fig8_weekly_page.png){width=4.6}
-Source: results/weekly.html, week of November 8 to 14, 2026, generated by pot/weekly.py
+Source: results/weekly.html for the week of November 8 to 14, 2026, produced by pot/weekly.py
 
 # References
 
@@ -309,11 +257,9 @@ Municipality of Princeton. "Princeton Celebrates the Re-launch of the Loop Bus."
 
 Municipality of Princeton. "Suzanne Patterson Building." Facilities, princetonnj.gov. Accessed Nov 15, 2026.
 
-National Weather Service. API observations, station KTTN, api.weather.gov. Accessed Sep 30 to Nov 15, 2026.
+National Weather Service. Observations at station KTTN, api.weather.gov, September 30 to November 15, 2026.
 
-NJ Transit. DepartureVision and MyBus, www.njtransit.com. Accessed Sep 30 to Nov 15, 2026.
-
-TripShot. Princeton TigerTransit GTFS and GTFS-Realtime feeds and route live pages, princeton.tripshot.com. Accessed Sep 30 to Nov 15, 2026.
+TripShot. GTFS files and web pages giving times of vehicles in service, Princeton Loop, princeton.tripshot.com. Accessed Sep 30 to Nov 15, 2026.
 
 U.S. Census Bureau. American Community Survey 2020-2024 5-Year Estimates, tables B01001 and B08201, via Census Reporter, api.censusreporter.org. Accessed Nov 15, 2026.
 

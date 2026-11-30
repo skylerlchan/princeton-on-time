@@ -15,55 +15,54 @@ def _save(fig, name):
 
 
 def scorecard(S):
-    rows = [("TigerTransit (campus)", S["services"]["TigerTransit"]), ("Loop Express", S["loop_route"]["TPLEXP"]),
-            ("Loop Local", S["loop_route"]["TPL"]), ("NJ Transit 600/605/606", S["services"]["NJT bus 600/605/606"]),
-            ("NEC trains (range)", S["services"]["NEC trains, Princeton Jct"])]
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    names = [r[0] for r in rows][::-1]; vals = [r[1]["on_time"] for r in rows][::-1]; ns = [r[1]["n"] for r in rows][::-1]
-    cols = [DARK if v >= 80 else RED for v in vals]
-    est = [n.startswith(("NJ Transit", "NEC")) for n in names]
-    bars = ax.barh(names, vals, color=cols, height=0.62)
-    ci = [r[1].get("ci95") for r in rows][::-1]
-    for i, (c, n_) in enumerate(zip(ci, names)):   # 95% intervals from resampling days (not for the train range)
-        if c and not n_.startswith("NEC"): [ax.plot(xx, yy, color="#B8C2C4", lw=2) for xx, yy in ((c, [i, i]), ([c[0]] * 2, [i - 0.15, i + 0.15]), ([c[1]] * 2, [i - 0.15, i + 0.15]))]
-    for b_, e in zip(bars, est):
-        if e: b_.set_hatch("///"); b_.set_edgecolor("white")
-    lo = S.get("nec_on_time_unclipped")   # trains: the true share lies between the two ways of reading the countdown
-    for i, (v, n) in enumerate(zip(vals, ns)):
-        if names[i].startswith("NEC") and lo:
-            bars[i].set_width(lo); ax.barh(i, v - lo, left=lo, color="#F4C7C4", height=0.62, hatch="///", edgecolor="white")
-            ax.text(v + 1, i, f"{lo:.0f}-{v:.0f}%", va="center", fontsize=11, fontweight="bold", color=INK)
-            ax.text(2, i, f"n={n:,}", va="center", fontsize=11, color="white", fontweight="bold", bbox=dict(facecolor="#00000055", edgecolor="none", pad=1)); continue
-        ax.text(max(v, (ci[i] or [v, v])[1]) + 1, i, f"{v:.1f}%" if v % 1 else f"{v:.0f}%", va="center", fontsize=11, fontweight="bold", color=INK)
-        ax.text(2, i, f"n={n:,}", va="center", fontsize=11, color="white", fontweight="bold", bbox=dict(facecolor="#00000055", edgecolor="none", pad=1))
-    ax.axvline(80, color=AMBER, lw=2, ls="--"); ax.text(80.5, len(rows) - 0.45, "80% benchmark", color="#8A6200", fontsize=11)
-    ax.set_xlim(0, 100); ax.set_xlabel("Departures within 1 min early to 5 min late (%)")
+    """The two Loop routes: share leaving early, on time and over 5 minutes late, with the 95% interval of the on-time share."""
+    rows = [("Loop Express", S["loop_route"]["TPLEXP"]), ("Loop Local", S["loop_route"]["TPL"])]
+    fig, ax = plt.subplots(figsize=(7.4, 2.6))
+    for i, (name, r) in enumerate(rows):
+        e, o, l = r["early"], r["on_time"], r["late5"]
+        ax.barh(i, e, color="#7FA7C9", height=0.58); ax.barh(i, o, left=e, color=DARK if o >= 80 else RED, height=0.58); ax.barh(i, l, left=e + o, color=GREY, height=0.58)
+        ax.text(e + o / 2, i, f"{o:.0f}% on time", ha="center", va="center", color="white", fontsize=13, fontweight="bold")
+        if e >= 3: ax.text(e / 2, i, f"{e:.0f}%", ha="center", va="center", color=INK, fontsize=11)
+        ax.text(e + o + l / 2, i, f"{l:.0f}%", ha="center", va="center", color=INK, fontsize=11)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([n for n, _ in rows], fontsize=13); ax.set_xlim(0, 100); ax.set_xlabel("Share of departures (%)")
+    ax.tick_params(axis="y", length=0); ax.spines["left"].set_visible(False)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color=c, label=l) for l, c in (("Left over 1 min early", "#7FA7C9"), ("On time (red: under 80%)", RED), ("Over 5 min late", GREY))],
+              frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.45, 1.0), fontsize=10.5)
     _save(fig, "fig1_scorecard.png")
 
 
 def hours(S):
-    t = pd.DataFrame(S["tt_hour_weekday"]); l = pd.DataFrame(S["loop_hour"])
-    t = t[(t.n >= 200) & (t.hour < 24)]
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    ax.fill_between(t.hour, t["median"], t.p90, color=TEAL, alpha=0.18, lw=0, label="TigerTransit, median to 90th pct")
-    ax.plot(t.hour, t["median"], color=TEAL, lw=2, label="TigerTransit median")
-    ax.plot(l.hour, l["median"], color=RED, lw=2, label="Loop median")
-    ax.plot(l.hour, l.p90, color=RED, lw=1.3, ls="--", label="Loop 90th pct")
-    ax.axhline(5, color=AMBER, lw=1.2, ls=":"); ax.text(t.hour.max() - 0.2, 5.2, "5 min = late", color="#8A6200", fontsize=11, ha="right")
-    ax.set_xticks(range(int(t.hour.min()), int(t.hour.max()) + 1, 2)); ax.set_xticklabels([f"{h}:00" for h in range(int(t.hour.min()), int(t.hour.max()) + 1, 2)], fontsize=11)
-    ax.set_ylim(-0.5, 10); ax.set_xlabel("Scheduled hour (weekdays, term time)"); ax.set_ylabel("Minutes behind timetable")
-    ax.legend(frameon=False, fontsize=11, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.18))
+    """Loop Local only: every departure as a dot by scheduled hour, the hourly median and 90th percentile, and a 95% band
+    for the 90th percentile from resampling whole days (each hour holds only 3 to 5 trips a day on one bus)."""
+    v = pd.read_csv(OUT / "loop_visits.csv", dtype={"route": str}); v = v[v.route == "TPL"].copy()
+    v["hour"] = v.sched_s // 3600; v = v[v.groupby("hour").delay.transform("size") >= 30]
+    hrs = sorted(v.hour.unique()); rng = np.random.default_rng(0)
+    med = v.groupby("hour").delay.median(); p90 = v.groupby("hour").delay.quantile(0.9); lo, hi = [], []
+    for h in hrs:
+        days = [g.delay.values for _, g in v[v.hour == h].groupby("date")]
+        b = [np.quantile(np.concatenate([days[i] for i in rng.integers(0, len(days), len(days))]), 0.9) for _ in range(300)]
+        lo.append(np.percentile(b, 2.5)); hi.append(np.percentile(b, 97.5))
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    x = v.hour + rng.uniform(-0.32, 0.32, len(v))
+    ax.scatter(x, v.delay.clip(-3, 20), s=3, color="#9AA5A8", alpha=0.25, lw=0, zorder=1, label="One departure")
+    xs = np.array(hrs)
+    ax.fill_between(xs, lo, hi, color=RED, alpha=0.15, lw=0, zorder=2, label="95% range of the 90th pct (resampling days)")
+    ax.plot(xs, p90[hrs], color=RED, lw=1.6, ls="--", marker="o", ms=3, zorder=3, label="90th percentile")
+    ax.plot(xs, med[hrs], color=DARK, lw=2.2, marker="o", ms=3, zorder=4, label="Median")
+    ax.axhline(5, color=AMBER, lw=1.2, ls=":"); ax.text(hrs[-1] + 0.45, 5.3, "5 min = late", color="#8A6200", fontsize=10.5, ha="right")
+    ax.set_xticks([h for h in hrs if h % 2 == 0]); ax.set_xticklabels([f"{h}:00" for h in hrs if h % 2 == 0], fontsize=11)
+    ax.set_ylim(-3, 20); ax.set_xlabel("Scheduled hour"); ax.set_ylabel("Minutes behind timetable")
+    ax.legend(frameon=False, fontsize=9.5, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.25))
     _save(fig, "fig3_hours.png")
 
 
 def daily(S):
-    t = pd.DataFrame(S["tt_day"]); l = pd.DataFrame(S["loop_day"])
-    t = t[t.n >= 100]; l = l[l.n >= 50]
+    l = pd.DataFrame(S["loop_day"]); l = l[l.n >= 50]
     fig, ax = plt.subplots(figsize=(7, 3))
     ax.axvspan(pd.Timestamp("2026-10-17"), pd.Timestamp("2026-10-25"), color=GREY, alpha=0.35, lw=0)
     ax.text(pd.Timestamp("2026-10-17 12:00"), 52, "fall recess", fontsize=11, color=MUTE)
-    ax.plot(pd.to_datetime(t.date), t.on_time, color=TEAL, marker="o", ms=3, lw=1.5, label="TigerTransit")
-    ax.plot(pd.to_datetime(l.date), l.on_time, color=RED, marker="o", ms=3, lw=1.5, label="Loop")
+    ax.plot(pd.to_datetime(l.date), l.on_time, color=RED, marker="o", ms=3, lw=1.5, label="Loop, both routes")
     ax.axhline(80, color=AMBER, ls="--", lw=1.2); ax.set_ylim(50, 100); ax.set_ylabel("On time (%)")
     ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %-d")); ax.legend(frameon=False, fontsize=11, loc="lower left")
     _save(fig, "fig4_daily.png")
@@ -86,74 +85,92 @@ def skips(S):
     fig.tight_layout(); _save(fig, "fig5_skips.png")
 
 
-def forecast(F):
-    r = F["results"]; names = list(r)
-    short = {"B0 timetable": "Time-\ntable", "B1 last bus at stop": "Last\nbus", "B2 route-stop-hour history": "History\ntable",
-             "M1 local features": "Boosted\ntrees", "M2 local + graph": "Trees +\ngraph"}
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.4), gridspec_kw=dict(width_ratios=[1.6, 1]))
-    v = [r[n]["mae"] for n in names]; c = [GREY, GREY, TEAL, DARK, DARK]; labels = [short[n] for n in names]
-    gj = OUT / "gnn.json"
-    if gj.exists():
-        g = json.load(open(gj))["mae"]; v += [g["graph"], g["no graph"]]; c += [AMBER, "#F6D58E"]; labels += ["Graph\nnetwork", "Same,\nno links"]
-    a1.bar(labels, v, color=c)
-    for i, x in enumerate(v): a1.text(i, x + 0.03, f"{x:.2f}", ha="center", fontsize=11)
-    a1.set_ylabel("Average error (min)"); a1.tick_params(axis="x", labelsize=10); a1.set_ylim(0, max(v) * 1.15); a1.set_title("Predicting lateness 30 min ahead", fontsize=11, loc="left")
-    w = F["late_warning"]; wn = list(w)
-    a2.bar(["History", "Local", "+ graph"], [w[k]["top10_late_share"] for k in wn], color=[TEAL, DARK, DARK])
-    a2.axhline(F["test_late_share"], color=AMBER, ls="--"); a2.text(-0.45, F["test_late_share"] - 3.2, f"all departures: {F['test_late_share']}% late", fontsize=11, color="#8A6200", ha="left", bbox=dict(facecolor="white", edgecolor="none", pad=1))
-    for i, k in enumerate(wn): a2.text(i, w[k]["top10_late_share"] + 0.6, f"{w[k]['top10_late_share']:.0f}%\nAUC {w[k]['auc']:.2f}", ha="center", fontsize=11)
-    a2.set_ylabel("Late (>5 min) among the 10%\nhighest-risk departures"); a2.set_title("Late warnings", fontsize=11, loc="left")
-    a2.set_ylim(0, max(w[k]["top10_late_share"] for k in wn) * 1.35)
-    fig.tight_layout(); _save(fig, "fig6_forecast.png")
-
-
 def timetable(T):
-    """Test-week on-time share for today's timetable, holding early buses, and the re-timed schedule with holding."""
+    """Test-week on-time share on the two Loop routes: today's timetable, early buses waiting, and the re-timed schedule with waiting."""
     R = pd.read_csv(OUT / "timetable_test.csv", dtype={"route": str})
-    order = ["TPL", "TPLEXP", "1", "2", "3", "4", "5", "6A", "6B"]; lab = {"TPL": "Loop\nLocal", "TPLEXP": "Loop\nExpress"}
-    val = lambda r, k: R[(R.route == r) & (R.timetable == k)].on_time.iloc[0]
-    series = [("Today's timetable", GREY, "today"), ("Early buses wait on half the trips", "#A9CBCE", "today + hold (half)"), ("Early buses wait, every trip", TEAL, "today + hold"),
-              ("Re-timed + early buses wait", DARK, "re-timed + hold"), ("Re-timed, nobody waits (shows what fails)", AMBER, "re-timed, no hold")]
-    x = np.arange(len(order)); w = 0.16
-    fig, ax = plt.subplots(figsize=(9, 3.4))
-    for i, (l, c, k) in enumerate(series): ax.bar(x + (i - 2) * w, [val(r, k) for r in order], w, color=c, label=l)
-    ax.axvspan(-0.5, 1.5, color="#F2B134", alpha=0.12, zorder=0); ax.axvline(1.5, color="#9AA5A8", lw=0.8)
-    ax.text(0.5, 96.5, "run for the town", ha="center", fontsize=10, color="#8A6200"); ax.text(5, 96.5, "TigerTransit (University)", ha="center", fontsize=10, color="#5E6E72")
-    ax.axhline(80, color=RED, ls=":", lw=1.2); ax.text(8.75, 81, "80%", color=RED, fontsize=11, ha="right")
-    ax.set_xticks(x); ax.set_xticklabels([lab.get(r, "Rt " + r) for r in order], fontsize=11); ax.set_ylim(0, 101); ax.set_ylabel("On time, Nov 1 to 15 (%)")
-    ax.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=10)
+    val = lambda r, k, c="on_time": R[(R.route == r) & (R.timetable == k)][c].iloc[0]
+    series = [("Today's timetable", GREY, "today"), ("Early buses wait", TEAL, "today + hold"), ("Re-timed + early buses wait", DARK, "re-timed + hold")]
+    fig, ax = plt.subplots(figsize=(8, 3.4)); x = np.arange(2); w = 0.25
+    for i, (l, c, k) in enumerate(series):
+        v = [val(r, k) for r in ("TPL", "TPLEXP")]; ax.bar(x + (i - 1) * w, v, w, color=c, label=l)
+        for xx, vv in zip(x + (i - 1) * w, v): ax.text(xx, vv + 1, f"{vv:.0f}", ha="center", fontsize=11, fontweight="bold", color=INK)
+    ax.axhline(80, color=RED, ls=":", lw=1.2); ax.text(-0.5, 81.5, "80% benchmark", color=RED, fontsize=10, ha="left")
+    ax.set_xticks(x); ax.set_xticklabels(["Loop Local", "Loop Express"], fontsize=13); ax.set_ylim(0, 105); ax.set_ylabel("On time, Nov 1 to 15 (%)")
+    ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=10)
     _save(fig, "fig7_timetable.png")
 
 
 def timetable_poster(T):
-    """Poster version of the replay: the two Loop routes only, values printed on the bars."""
+    """Poster version of the replay: Loop Local only, one bar per rule, from today's timetable to the full fix."""
     R = pd.read_csv(OUT / "timetable_test.csv", dtype={"route": str})
-    val = lambda r, k: R[(R.route == r) & (R.timetable == k)].on_time.iloc[0]
-    series = [("Today", GREY, "today"), ("Half the trips wait", "#A9CBCE", "today + hold (half)"), ("Every early bus waits", TEAL, "today + hold"),
-              ("Re-timed + waits", DARK, "re-timed + hold"), ("Re-timed, nobody waits", AMBER, "re-timed, no hold")]
-    fig, ax = plt.subplots(figsize=(8, 3.8)); x = np.arange(2); w = 0.16
-    for i, (l, c, k) in enumerate(series):
-        v = [val(r, k) for r in ("TPL", "TPLEXP")]; b = ax.bar(x + (i - 2) * w, v, w, color=c, label=l)
-        for xx, vv in zip(x + (i - 2) * w, v): ax.text(xx, vv + 1, f"{vv:.0f}", ha="center", fontsize=12, fontweight="bold", color=INK)
-    ax.axhline(80, color=RED, ls=":", lw=1.2); ax.set_xticks(x); ax.set_xticklabels(["Loop Local", "Loop Express"], fontsize=14)
-    ax.set_ylim(0, 108); ax.set_ylabel("On time (%)"); ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=11)
+    val = lambda k, c="on_time": R[(R.route == "TPL") & (R.timetable == k)][c].iloc[0]
+    rows = [("Today's timetable", GREY, "today"), ("Early buses wait", TEAL, "today + hold"), ("Re-timed + early buses wait", DARK, "re-timed + hold")]
+    fig, ax = plt.subplots(figsize=(8, 3.6)); y = np.arange(len(rows))[::-1]
+    for yy, (l, c, k) in zip(y, rows):
+        v = val(k); ax.barh(yy, v, color=c, height=0.62)
+        ax.text(101, yy, f"{v:.0f}%", va="center", ha="left", fontsize=18, fontweight="bold", color=INK)
+        ax.text(1.5, yy, l, va="center", fontsize=14, color="white" if c in (TEAL, DARK) else INK, fontweight="bold")
+    ax.axvline(80, color=RED, ls="--", lw=1.6, zorder=0); ax.text(80, len(rows) - 0.42, "80% benchmark", color=RED, fontsize=13, ha="center")
+    ax.set_yticks([]); ax.set_xlim(0, 100); ax.set_xlabel("Loop Local departures on time, replay of Nov 1 to 15 (%)", fontsize=13)
+    ax.spines["left"].set_visible(False)
     _save(fig, "fig7b_timetable_poster.png")
 
 
-def forecast_poster(F):
-    """Poster version of the forecast chart: average error only, plain labels."""
-    r = F["results"]; names = ["B0 timetable", "B2 route-stop-hour history", "M1 local features"]
-    lab = ["Assume\non time", "Table of past\nlateness", "Boosted\ntrees (ML)"]; v = [r[n]["mae"] for n in names]; c = [GREY, TEAL, DARK]
-    gj = OUT / "gnn.json"
-    if gj.exists():
-        g = json.load(open(gj))["mae"]; v += [g["graph"], g["no graph"]]; lab += ["Graph\nnetwork", "Same, stop\nlinks removed"]; c += [AMBER, "#F6D58E"]
-    fig, ax = plt.subplots(figsize=(8, 3.6)); ax.bar(lab, v, color=c, width=0.62)
-    for i, x in enumerate(v): ax.text(i, x + 0.04, f"{x:.2f}", ha="center", fontsize=14, fontweight="bold")
-    ax.set_ylabel("Average error 30 min ahead (min)"); ax.set_ylim(0, max(v) * 1.2)
-    _save(fig, "fig6b_forecast_poster.png")
+SHORT = {"Princeton Senior Resource Ctr.": "Senior Resource Ctr.", "Nassau St at Palmer Square (EB)": "Palmer Square (EB)", "Firestone Library on Nassau St.": "Firestone Library",
+         "North Harrison St at Spruce Circle": "N Harrison at Spruce Cir.", "Witherspoon St at Green St.": "Witherspoon at Green St.", "Princeton Municipal Bldg": "Municipal Building",
+         "Princeton Shopping Center": "Shopping Center", "Princeton Community Village": "Community Village", "Center for Modern Aging Princeton": "Ctr. for Modern Aging",
+         "Residences at Herrontown Rd.": "Herrontown Rd.", "Pannell Learning Center (Clay St)": "Pannell Center (Clay St)", "Witherspoon and Green St (West)": "Witherspoon at Green (W)",
+         "Avalon Princeton": "Avalon", "YMCA Princeton": "YMCA"}
+BANDS = [("am", "Before 9 am"), ("mid", "9 am to 3 pm"), ("pm", "3 to 7 pm"), ("eve", "After 7 pm")]
+
+
+def retime_table(split):
+    """Minutes the re-timed Loop Local schedule adds at each stop, by weekday time of day: re-timed (80th percentile of
+    October running times from the first stop) minus the printed time from the first stop. Negative = buses get there early."""
+    v = pd.read_csv(OUT / "loop_visits.csv", dtype={"route": str}); v = v[v.route == "TPL"]
+    seg = pd.read_csv(OUT / "timetable_segments.csv", dtype={"route": str}); seg = seg[seg.route == "TPL"]
+    v["first_sched"] = v.groupby(["date", "trip_id"]).sched_s.transform("min")
+    dow = pd.to_datetime(v.date).dt.dayofweek
+    v["band"] = pd.cut(v.first_sched / 3600, [0, 9, 15, 19, 30], labels=["am", "mid", "pm", "eve"]).astype(str) + np.where(dow >= 5, "_wkend", "")
+    v["el"] = (v.sched_s - v.first_sched) / 60
+    fit = v[v.date < split]   # the replay's fitting weeks (timetable.json 'split')
+    sch = fit.groupby(["band", "stop_id", "seq"]).agg(stop=("stop", "first"), sched=("el", "median"), n=("el", "size")).reset_index()
+    m = sch.merge(seg[["band", "stop_id", "seq", "p80"]], on=["band", "stop_id", "seq"], how="inner")
+    m["add"] = m.p80 - m.sched
+    m = m[m.band.isin([b for b, _ in BANDS])]
+    cols = [b for b, _ in BANDS]
+    if m.empty: return pd.DataFrame(columns=cols), pd.DataFrame(columns=cols)
+    g = m.pivot_table(index=["seq", "stop"], columns="band", values="add").reindex(columns=cols)
+    n = m.pivot_table(index=["seq", "stop"], columns="band", values="n").reindex(columns=cols)
+    return g, n
+
+
+def retime_grid(T):
+    """The Loop Local timetable as a grid: stops down, weekday time of day across; each cell = minutes to add (amber/red) or where buses run early (blue)."""
+    from matplotlib.colors import TwoSlopeNorm, LinearSegmentedColormap
+    g, n = retime_table(T["split"])
+    if g.empty: print("  re-timing grid skipped: no Loop Local trips before the split"); return
+    g.round(1).to_csv(OUT / "retime_grid.csv")
+    cmap = LinearSegmentedColormap.from_list("rt", list(zip([0, 0.3, 0.5, 0.62, 0.8, 1], ["#3E7CA6", "#DCEAF2", "#FFFFFF", "#FBE3B0", "#F2B134", "#C8443F"])))
+    fig, ax = plt.subplots(figsize=(6.2, 9.6))
+    ax.imshow(g.values, cmap=cmap, norm=TwoSlopeNorm(vmin=-3, vcenter=0, vmax=5), aspect="auto")
+    for i in range(g.shape[0]):
+        for j in range(g.shape[1]):
+            x = g.values[i, j]
+            if np.isnan(x): continue
+            k = int(np.floor(abs(x) + 0.5)); t = "0" if k == 0 else f"{'+' if x > 0 else '-'}{k}"
+            ax.text(j, i, t, ha="center", va="center", fontsize=16, fontweight="bold" if x >= 2 or x <= -1.5 else "normal",
+                    color="white" if x >= 4 or x <= -2.5 else INK)
+    ax.set_xticks(range(len(BANDS))); ax.set_xticklabels(["Before\n9 am", "9 am to\n3 pm", "3 pm to\n7 pm", "After\n7 pm"], fontsize=14); ax.xaxis.tick_top()
+    ax.set_yticks(range(g.shape[0])); ax.set_yticklabels([f"{int(s)}. {SHORT.get(name, name)}" for s, name in g.index], fontsize=14)
+    for sp in ax.spines.values(): sp.set_visible(False)
+    ax.tick_params(length=0)
+    ax.set_xticks(np.arange(-0.5, len(BANDS)), minor=True); ax.set_yticks(np.arange(-0.5, g.shape[0]), minor=True)
+    ax.grid(which="minor", color="white", lw=2); ax.tick_params(which="minor", length=0)
+    _save(fig, "fig9_retime_grid.png")
 
 
 def run():
-    S = json.load(open(OUT / "summary.json")); F = json.load(open(OUT / "forecast.json")); T = json.load(open(OUT / "timetable.json"))
-    scorecard(S); hours(S); daily(S); skips(S); forecast(F); forecast_poster(F); timetable(T); timetable_poster(T)
+    S = json.load(open(OUT / "summary.json")); T = json.load(open(OUT / "timetable.json"))
+    scorecard(S); hours(S); daily(S); skips(S); timetable(T); timetable_poster(T); retime_grid(T)
     print(f"  figures written to {FIG}")

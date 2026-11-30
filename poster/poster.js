@@ -1,136 +1,178 @@
-// Poster, 48 x 36 in landscape, for the Dec 7 session at the municipal building. Most numbers are read from results/;
-// a few short facts are typed in and match the report (39 unserved trips, 38% +/-7 aged 65+, 4 min and 3 of 7 layover minutes).
-// Build (from the repository root): python poster/aspect.py && (cd poster && npm install) && node poster/poster.js
+// Poster, 40 x 30 in landscape, for the Dec 7 session at the municipal building. Body text 26 pt, nothing under 22 pt.
+// Same design system as the report: Libre Caslon Text headlines, Inter body, navy + one electric-blue accent, no colour boxes.
+// Most numbers are read from results/; a few short facts are typed in and match the report.
+// Build (from the repository root): POT_FIG_MODE=poster python -m pot.report_figures && python poster/aspect.py && (cd poster && npm install) && node poster/poster.js
+// The .pptx is only a carrier: upload it to Google Slides and export the PDF from there.
 const pptxgen = require("pptxgenjs");
 const path = require("path");
+const fs = require("fs");
 const ROOT = path.resolve(__dirname, "..");
 const S = require(path.join(ROOT, "results/summary.json"));
-const F = require(path.join(ROOT, "results/forecast.json"));
 const T = require(path.join(ROOT, "results/timetable.json"));
-const G = require(path.join(ROOT, "results/gnn.json"));
-const C = require(path.join(ROOT, "results/coverage.json"));
 const V = require(path.join(ROOT, "results/validation.json"));
 const A = require(path.join(__dirname, "aspect.json"));
-const fig = n => path.join(ROOT, "figures", n);
+const fig = n => path.join(ROOT, "figures", "poster", n);
 
+const W = 40, HT = 30;
 const pres = new pptxgen();
-pres.defineLayout({ name: "POSTER", width: 48, height: 36 }); pres.layout = "POSTER";
+pres.defineLayout({ name: "POSTER", width: W, height: HT }); pres.layout = "POSTER";
 pres.title = "Princeton On Time"; pres.author = "Skyler Chan, Victoria Spradlin";
-const DARK = "102A30", AMBER = "F2B134", INK = "1C2A2E", MUTE = "4F5E62", TEAL = "7FB7BC", SAND = "F1EEE6", WHITE = "FFFFFF", PALE = "DCE3E4";
-const H = "Georgia", B = "Arial";
+const NAVY = "051C2C", ELEC = "2251FF", INK = "000000", MUTE = "656565", RULE = "D0D0D0", WHITE = "FFFFFF";
+const SERIF = "Libre Caslon Text", LIGHT = "Inter Light", MED = "Inter Medium";
 const s = pres.addSlide(); s.background = { color: WHITE };
 const r0 = x => Math.round(x), f1 = x => x.toFixed(1);
-const tt = S.services.TigerTransit, lpL = S.loop_route.TPL, sk = S.loop_skips, W = S.weather;
-const tpl = T.per_route.TPL, m1 = F.results["M1 local features"], b0 = F.results["B0 timetable"], b2 = F.results["B2 route-stop-hour history"];
-const LT = Object.fromEntries(require("fs").readFileSync(path.join(ROOT, "results/timetable_test.csv"), "utf8").split("\n").filter(l => l.startsWith("TPL,") && !l.startsWith("TPL,\"")).map(l => { const c = l.split(","); return [c[1].replace(/"/g, ""), +c[5]]; }));
-const nDep = S.services.TigerTransit.n + S.services.Loop.n + S.services["NJT bus 600/605/606"].n + S.services["NEC trains, Princeton Jct"].n;
+const lpL = S.loop_route.TPL, lpE = S.loop_route.TPLEXP, sk = S.loop_skips;
+const tpl = T.per_route.TPL;
+const LT = Object.fromEntries(fs.readFileSync(path.join(ROOT, "results/timetable_test.csv"), "utf8").split("\n").filter(l => l.startsWith("TPL,") && !l.startsWith("TPL,\"")).map(l => { const c = l.split(","); return [c[1].replace(/"/g, ""), +c[5]]; }));
+const pmAdd = r0(T.trip_length["TPL|pm"].retimed_min - T.trip_length["TPL|pm"].scheduled_min);
 
-// ---------- header band
-s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 48, h: 5.7, fill: { color: DARK }, line: { color: DARK } });
-s.addShape(pres.shapes.RECTANGLE, { x: 1, y: 0.9, w: 0.35, h: 3.7, fill: { color: AMBER }, line: { color: AMBER } });
-s.addText("Princeton On Time", { x: 1.7, y: 0.55, w: 23, h: 2.2, fontFace: H, fontSize: 118, bold: true, color: WHITE, margin: 0 });
-s.addText(`Does Princeton's transit keep its own timetable? We logged Princeton's buses and trains every 30 seconds for ${S.services.TigerTransit.days} days and scored ${(nDep / 1000).toFixed(0)},000 departures against the timetable.`,
-  { x: 1.7, y: 2.8, w: 23.5, h: 1.6, fontFace: B, fontSize: 30, color: PALE, margin: 0, valign: "top" });
-s.addText("Skyler Chan · Victoria Spradlin   |   CEE 420 Urban AI, Princeton University   |   Report to the Municipality of Princeton, December 2026",
-  { x: 1.7, y: 4.65, w: 25, h: 0.6, fontFace: B, fontSize: 22, color: AMBER, margin: 0 });
+// rough text height: Inter averages about 0.52 em per character; 1.25 line spacing
+const lines = (t, size, w) => t.split("\n").reduce((n, p) => n + Math.max(1, Math.ceil(p.length * 0.5 * size / 72 / w)), 0);
+const hgt = (t, size, w, gap = 0) => lines(t, size, w) * 1.25 * size / 72 + gap;
+const plain = runs => runs.map(x => typeof x === "string" ? x : x.text).join("");
+const rule = (x, y, w, color = INK, pt = 1.5) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color, width: pt } });
+
+// ---------- header: eyebrow, title, subtitle, authors; four numbers on the right; one rule under it all
+const M = 1.0;
+s.addText("REPORT TO THE MUNICIPALITY OF PRINCETON", { x: M, y: 0.75, w: 20, h: 0.45, fontFace: MED, fontSize: 24, color: ELEC, margin: 0 });
+s.addText("Princeton On Time", { x: M, y: 1.2, w: 21, h: 1.65, fontFace: SERIF, fontSize: 100, bold: true, color: INK, margin: 0, valign: "middle" });
+s.addText("Performance of the Loop Local against the published timetable over 7 weeks, and possible improvements",
+  { x: M, y: 2.9, w: 21, h: 0.95, fontFace: LIGHT, fontSize: 29, color: INK, margin: 0, valign: "top" });
+s.addText([{ text: "Skyler Chan and Victoria Spradlin", options: { fontFace: MED } }, { text: "   ·   Princeton University, CEE 420 Urban AI   ·   December 2026", options: { fontFace: LIGHT, color: MUTE } }],
+  { x: M, y: 3.95, w: 21, h: 0.45, fontSize: 24, color: INK, margin: 0 });
+// header numbers and all wording below are the team's Pangram-checked text (blend 1, Nov 27); the numbers are asserted against results/
+const chk = (shown, val) => { if (shown !== val) throw new Error(`poster text says ${shown}, results say ${val}`); return shown; };
 const stats = [
-  [`${f1(tt.on_time)}%`, "TigerTransit departures\non time (measured)", AMBER, 96],
-  [`${r0(lpL.on_time)}%`, "Loop Local departures\non time (measured)", "F28B82", 96],
-  [`${r0(sk.local_skip_rate)}%`, `of Loop Local stop visits skipped;\nSenior Resource Ctr ${r0(sk.senior_by_stop["Princeton Senior Resource Ctr."])}%`, WHITE, 96],
-  [`${r0(tpl.today)}→${r0(tpl["today + hold"])}%`, `Loop Local, Nov test weeks, if every\nearly bus waits (${r0(tpl["today + hold (half)"])}% if half do)`, TEAL, 70],
+  [`${chk(70, r0(lpL.on_time))}%`, "of Loop Local departures\nare on time", NAVY],
+  [`${chk(13, r0(lpL.early))}%`, "depart more than\n1 minute early", NAVY],
+  [`${chk(17, r0(lpL.late5))}%`, "depart more than\n5 minutes late", NAVY],
+  [`${chk(82, r0(tpl["re-timed + hold"]))}%`, "on time if both suggested\nchanges are made\n(November replay)", ELEC],
 ];
-stats.forEach(([big, lab, col, size], i) => {
-  const x = 26.0 + i * 5.45;
-  s.addText(big, { x, y: 0.75, w: 5.3, h: 2.3, fontFace: H, fontSize: size, bold: true, color: col, align: "center", valign: "middle", margin: 0 });
-  s.addText(lab, { x, y: 3.15, w: 5.3, h: 1.5, fontFace: B, fontSize: 21, color: PALE, align: "center", margin: 0, valign: "top" });
+stats.forEach(([big, lab, col], i) => {
+  const x = 22.6 + i * 4.25;
+  s.addText(big, { x, y: 1.1, w: 4.1, h: 1.7, fontFace: SERIF, fontSize: 84, bold: true, color: col, margin: 0, valign: "bottom" });
+  s.addText(lab, { x, y: 2.95, w: 4.1, h: 1.2, fontFace: LIGHT, fontSize: 22, color: INK, margin: 0, valign: "top" });
 });
+const HB = 4.75; rule(M, HB, W - 2 * M, INK, 2.5);
 
-// ---------- helpers
-const COLW = 14.6, COLX = [1, 16.7, 32.4], BODY = 27, CAP = 21;
+// ---------- grid and helpers
+const GAP = 0.75, COLW = (W - 2 * M - 3 * GAP) / 4, COLX = [0, 1, 2, 3].map(i => M + i * (COLW + GAP));
+const TOP = HB + 0.45, FOOT = 28.75, BODY = 26, CAP = 22;
 function head(col, y, n, t) {
-  const x = COLX[col];
-  s.addShape(pres.shapes.RECTANGLE, { x, y: y + 0.08, w: 0.8, h: 0.8, fill: { color: AMBER }, line: { color: AMBER } });
-  s.addText(String(n), { x, y: y + 0.08, w: 0.8, h: 0.8, fontFace: H, fontSize: 34, bold: true, color: DARK, align: "center", valign: "middle", margin: 0 });
-  s.addText(t, { x: x + 1.05, y, w: COLW - 1.05, h: 0.98, fontFace: H, fontSize: 38, bold: true, color: DARK, margin: 0, valign: "middle" });
-  return y + 1.2;
+  const x = COLX[col], h = hgt(t, 36 * 1.12, COLW - 0.9);  // Libre Caslon Bold runs wider than Inter
+  rule(x, y, COLW, INK, 1.2);
+  s.addText(String(n), { x, y: y + 0.2, w: 0.8, h: 0.8, fontFace: SERIF, fontSize: 36, bold: true, color: ELEC, margin: 0, valign: "top" });
+  s.addText(t, { x: x + 0.8, y: y + 0.2, w: COLW - 0.8, h: Math.max(0.75, h), fontFace: SERIF, fontSize: 36, bold: true, color: INK, margin: 0, valign: "top" });
+  return y + 0.2 + Math.max(0.75, h) + 0.2;
 }
-function para(col, y, runs, h, size = BODY) {
-  s.addText(runs, { x: COLX[col], y, w: COLW, h, fontFace: B, fontSize: size, color: INK, margin: 0, valign: "top", paraSpaceAfter: 4 });
-  return y + h;
+function para(col, y, runs, size = BODY, color = INK) {
+  const h = hgt(plain(runs), size, COLW) + 0.05;
+  s.addText(runs, { x: COLX[col], y, w: COLW, h, fontFace: LIGHT, fontSize: size, color, margin: 0, valign: "top" });
+  return y + h + 0.2;
 }
-function img(col, y, name, w = COLW, cap = null, caph = 0.7) {
+function img(col, y, name, w = COLW, cap = null) {
   const h = w * A[name];
-  s.addImage({ path: fig(name), x: COLX[col] + (COLW - w) / 2, y, w, h });
-  y += h;
-  if (cap) { s.addText(cap, { x: COLX[col], y: y + 0.05, w: COLW, h: caph, fontFace: B, fontSize: CAP, color: MUTE, italic: true, margin: 0, valign: "top" }); y += caph + 0.1; }
+  s.addImage({ path: fig(name), x: COLX[col], y, w, h });
+  y += h + 0.1;
+  if (cap) { const ch = hgt(cap, CAP, COLW); s.addText(cap, { x: COLX[col], y, w: COLW, h: ch, fontFace: LIGHT, fontSize: CAP, color: MUTE, margin: 0, valign: "top" }); y += ch; }
+  return y + 0.25;
+}
+const b = t => ({ text: t, options: { fontFace: MED } });
+const r = (t, o = {}) => ({ text: t, options: o });
+const dash = { characterCode: "2014", indent: 30 };
+// one em-dash bullet built from runs; the last run of the last bullet must not break the line
+const bl = (runs, last = false) => runs.map((x, i) => ({ text: x.text, options: { ...x.options, bullet: dash, ...(i === runs.length - 1 && !last ? { breakLine: true } : {}) } }));
+function subhead(x, y, w, t) { s.addText(t, { x, y, w, h: 0.5, fontFace: MED, fontSize: 26, color: INK, margin: 0 }); return y + 0.6; }
+function bullets(x, y, w, items, size = 24, color = INK) {
+  // em dash in its own box, text in a second box: a clean hanging indent that survives Google Slides
+  const ind = 0.5;
+  items.forEach(it => {
+    const h = hgt(plain(it), size, w - ind) + 0.02;
+    s.addText("—", { x, y, w: ind, h: size / 72 * 1.25, fontFace: LIGHT, fontSize: size, color: ELEC, margin: 0, valign: "top" });
+    s.addText(it, { x: x + ind, y, w: w - ind, h, fontFace: LIGHT, fontSize: size, color, margin: 0, valign: "top" });
+    y += h + 0.14;
+  });
   return y + 0.1;
 }
-const b = t => ({ text: t, options: { bold: true } });
-const r = (t, o = {}) => ({ text: t, options: o });
 
-// ---------- column 1: problem, data, method
-let y = 6.35;
-y = head(0, y, 1, "Problem");
-y = para(0, y, [r("The free "), b("Loop"), r(" bus, TigerTransit, NJ Transit's 600, 605 and 606, the Dinky and the trains are how residents without a car reach groceries, doctors and work. Operators may track punctuality internally, but no reliability figure for Princeton is published. Yet every bus reports its position every few seconds. "),
-  b("We ask: how late, where, why, and what free change would fix it?")], 2.9);
-y = head(0, y + 0.15, 2, "Data, and where buses run late");
-y = img(0, y, "fig2_map.png", 13.6, "Every stop we measured, coloured by median minutes behind the timetable, all routes at the stop combined (so it can differ from route figures). Grey: TigerTransit. Amber: the Loop.", 1.0);
-y = para(0, y, [r("TripShot bus GPS and the Loop operator's ride records, NJ Transit boards, weather and rain, every 30 s from a cloud server, Sep 30 to Nov 15, 2026: "),
-  b(`${(S.coverage.total_rows / 1e6).toFixed(1)} million records, no gap in the bus GPS over 5 minutes.`)], 2.3);
-y = head(0, y + 0.15, 3, "Method");
-y = para(0, y, [b("On time"), r(" = leaving between 1 minute early and 5 minutes late. We score "), b("departures"), r(": a bus that arrives early and waits strands nobody. Each day is scored against the timetable published that day. Trains and NJ Transit buses are estimated from the operator's countdown."),
-  { text: "", options: { breakLine: true } }, b("Check: "), r(`Loop GPS agrees with the operator's logged departure within 1 minute ${r0(V.gps_vs_logged.within_1min_share)}% of the time; TigerTransit GPS agrees with TripShot's published times ${r0(V.tigertransit_gps_vs_published.within_1min_share)}% of the time.`)], 3.5);
-
-// ---------- column 1 foot: what the town gets
-{ const by = y + 0.15, bh = 34.4 - by;
-  s.addShape(pres.shapes.RECTANGLE, { x: COLX[0], y: by, w: COLW, h: bh, fill: { color: SAND }, line: { color: SAND } });
-  s.addText("Limits", { x: COLX[0] + 0.4, y: by + 0.2, w: COLW - 0.8, h: 0.7, fontFace: H, fontSize: 30, bold: true, color: DARK, margin: 0 });
-  const bl1 = (t, last) => ({ text: t, options: { bullet: { indent: 26 }, breakLine: !last } });
-  s.addText([bl1("No field timing: checked against other public records, all from TripShot."),
-    bl1("Trains and NJ Transit buses are estimates from countdown boards."),
-    bl1("The fixes are a replay that depends on drivers waiting, not a trial."),
-    bl1("Seven mild autumn weeks; riders were not surveyed.", true)],
-    { x: COLX[0] + 0.4, y: by + 0.85, w: COLW - 0.8, h: 2.1, fontFace: B, fontSize: 24, color: INK, margin: 0, valign: "top", paraSpaceAfter: 4 });
-  s.addText("Who carries the risk", { x: COLX[0] + 0.4, y: by + 2.95, w: COLW - 0.8, h: 0.7, fontFace: H, fontSize: 30, bold: true, color: DARK, margin: 0 });
-  s.addText([bl1("All five senior stops the Loop serves are on the Loop Local, the least reliable bus run in town. Report reliability per stop, not only per route."), bl1("Senior Resource Center tract: 38% aged 65+ (±7), against 13% town-wide (ACS).", true)],
-    { x: COLX[0] + 0.4, y: by + 3.6, w: COLW - 0.8, h: bh - 3.7, fontFace: B, fontSize: 24, color: INK, margin: 0, valign: "top", paraSpaceAfter: 4 }); }
+// ---------- column 1: question, data, method, caveats
+const bottoms = [];
+let y = TOP;
+y = head(0, y, 1, "Question");
+y = para(0, y, [r("One Loop Local bus serves downtown and all of the senior living stops, making 9 trips per day. No statistic about its performance is published. "), b("To what extent is the Loop late, and at what stops? Are there obvious and inexpensive ways to improve this?")]);
+y = head(0, y + 0.1, 2, "Data");
+y = img(0, y, "fig2_map.png", COLW * 0.84, "Median delay against published times for all Loop stops, from light blue (early) to very dark blue (several minutes late). Grey lines show the two Loop routes.");
+y = para(0, y, [r("Trip and stop-status records from TripShot's public pages, plus NWS weather, Sep 30 to Nov 15. "), b(`${chk("211", (S.coverage.rows.loop / 1000).toFixed(0))},000 records relate to the Loop, comprising ${chk("12,750", (lpL.n + lpE.n).toLocaleString("en-US"))} departures.`)]);
+y = head(0, y + 0.1, 3, "Method");
+y = para(0, y, [b("1 minute early to 5 minutes late is considered on time."), r(" Each day is compared with the published times for that date.")]);
+y = para(0, y, [b("Cross-checks."), r(` GPS position gives a departure time within 1 minute of the operator's record ${chk(92, r0(V.gps_vs_logged.within_1min_share))}% of the time, and the stop-status page agrees ${chk(92, r0(V.state_page_vs_logged.within_1min_share))}% of the time.`)]);
+{ let yy = y + 0.1; rule(COLX[0], yy, COLW, RULE, 1); yy += 0.25;
+  yy = subhead(COLX[0], yy, COLW, "Caveats");
+  bottoms.push(bullets(COLX[0], yy, COLW, [[r("Only 7 weeks in fall. No information about actual passenger experience.")], [r("Proposed changes applied retrospectively to past trips.")], [r("Results depend on the operator's record of departure times.")]])); }
 
 // ---------- column 2: findings
-y = 6.35;
-y = head(1, y, 4, "Campus buses clear 80%; the Loop Local does not");
-y = img(1, y, "fig1_scorecard.png", 12.2, "Share of departures on time, Sep 30 to Nov 15, with 95% intervals. Red: below our 80% benchmark. Hatched: estimated from countdowns.", 0.7);
-y = para(1, y, [r("The Loop Local misses both ways: "), b(`${r0(lpL.early)}% leave early, ${r0(lpL.late5)}% leave over 5 min late.`), r(` Downtown Nassau St at Palmer Square runs a median ${f1(S.tt_worst_stops[0].median)} min late on routes 1 and 5.`)], 2.6);
-y = head(1, y + 0.1, 5, "The spread of lateness widens in the afternoon");
-y = img(1, y, "fig3_hours.png", 10.4, "Weekdays in term: medians and 90th percentiles by scheduled hour. The Loop's worst tail is at 7 am and early afternoon.", 0.75);
-y = para(1, y, [r(`No adverse rain effect on either service. TigerTransit: ${f1(W.tt_on_time_rain)}% on time in ${W.rain_hours} rain hours, ${f1(W.tt_on_time_dry)}% when dry. `), b("Buses run latest on the downtown blocks.")], 2.0);
-y = head(1, y + 0.1, 6, "Some Loop stops are skipped far more than others");
-y = img(1, y, "fig5_skips.png", 13.0, "Share of scheduled visits skipped (number of skips in brackets). Red: senior stops. Right: by scheduled hour.", 0.7);
-y = para(1, y, [r(`The Loop Local skipped ${f1(sk.local_skip_rate)}% of scheduled visits. `), b(`Senior stops: ${f1(sk.local_senior_skip_rate)}% vs ${f1(sk.local_other_skip_rate)}%, mostly one stop: without the Senior Resource Ctr, ${f1(sk.senior_leave_one_out["Senior Resource"])}%.`), r("")], 2.1);
+y = TOP;
+y = head(1, y, 4, "Loop Local runs early as well as late");
+y = img(1, y, "fig1_scorecard.png", COLW, "All departures, Sep 30 to Nov 15.");
+y = para(1, y, [r("As many as "), b(`${chk(13, r0(lpL.early))}% of Loop Local departures are more than 1 minute early`), r(" (frustrating passengers who reach the stop on time), and "), b(`${chk(17, r0(lpL.late5))}% are more than 5 minutes late.`), r(` The Loop Express is ${chk(87, r0(lpE.on_time))}% on time.`)]);
+y = head(1, y + 0.3, 5, "Most frequent lateness 1 to 3 pm");
+y = img(1, y, "fig3_hours.png", COLW, "Loop Local. Share of departures more than 5 minutes late in each hour. Dashed line is the 17% for all hours.");
+y = para(1, y, [b("More than 5 minutes late from 1 to 3 pm"), r(", mainly around downtown, on 33 of 39 days. No apparent relationship with rain.")]);
+bottoms.push(y);
 
-// ---------- column 3: forecast, fixes, council box
-y = 6.35;
-y = head(2, y, 7, "Prediction: a lookup table nearly matches ML");
-y = img(2, y, "fig6b_forecast_poster.png", 10.6, "Each departure predicted 30 min ahead from data logged before then. Trained Sep 30 to Oct 31; tested Nov 1 to 15.", 0.75);
-y = para(2, y, [r(`Boosted trees predict lateness 30 minutes ahead within ${m1.mae.toFixed(2)} min on average, vs ${b2.mae.toFixed(2)} for a table of past lateness. `),
-  b(`Using the route network did not help: a graph network scored ${G.mae.graph.toFixed(2)} min, the same network with its stop links removed ${G.mae["no graph"].toFixed(2)}.`)], 2.4);
-y = head(2, y + 0.1, 8, "Fixes, replayed on held-out weeks");
-y = img(2, y, "fig7b_timetable_poster.png", COLW * 0.92, "Replay of Nov 1 to 15 (held out): real running times, early buses wait for the timetable, delays carry into the next trip. Waiting at only 4 stops per trip gives 75%.", 0.75);
-y = para(2, y, [b(`Loop Local: early buses waiting on every trip lifts it from ${r0(tpl.today)}% to ${r0(tpl["today + hold"])}% (gain ${T.loop_local_gain_ci95_points["today + hold"][0]} to ${T.loop_local_gain_ci95_points["today + hold"][1]} points, 95%)`), r(` (but more run 5+ min late, ${r0(LT["today + hold"])}% vs ${r0(LT.today)}%)`), r(`; with a re-timed schedule, ${r0(tpl["re-timed + hold"])}% (about ${r0(T.trip_length["TPL|pm"].retimed_min - T.trip_length["TPL|pm"].scheduled_min)} min more per afternoon trip). Waiting on half the trips gives ${r0(tpl["today + hold (half)"])}%; re-timing without waiting, ${r0(tpl["re-timed, no hold"])}%. Waiting does not help TigerTransit, already near 88%.`)], 3.0);
-const ry = y + 0.1, rh = 34.45 - ry;
-s.addShape(pres.shapes.RECTANGLE, { x: COLX[2], y: ry, w: COLW, h: rh, fill: { color: DARK }, line: { color: DARK } });
-s.addText("For the Council", { x: COLX[2] + 0.4, y: ry + 0.2, w: COLW - 0.8, h: 0.75, fontFace: H, fontSize: 34, bold: true, color: AMBER, margin: 0 });
-const bl = (t, last) => ({ text: t, options: { bullet: { indent: 26 }, breakLine: !last } });
-s.addText([
-  bl("Mar to May 2027 (contract manager, WeDriveU, about 30 staff hours): 12-week trial, waiting in alternate weeks, after a contract and labour check. Success: early departures about 5% or less."),
-  bl("Fall 2027 (town, WeDriveU): re-time Loop afternoons, 4 min per trip, leaving 3 of the 7 layover minutes; needs WeDriveU agreement."),
-  bl("Weekly page (owner to be named): TripShot, WeDriveU and University sign-off first. Under $30/month + 1 hour/week.", true),
-], { x: COLX[2] + 0.4, y: ry + 0.95, w: COLW - 0.8, h: rh - 1.1, fontFace: B, fontSize: 24, color: WHITE, margin: 0, valign: "top", paraSpaceAfter: 6 });
+// ---------- column 3: how the changes were assessed, result, penalties
+y = TOP;
+y = head(2, y, 6, "Method to assess changes");
+const steps = [
+  ["Use actual trips", "Use actual departure times and running times for each individual bus, Nov 1 to 15."],
+  ["Require departure on time, or as per revised schedule", "If early, wait until the published time (or a revised timetable calculated from October data)."],
+  ["Add any accumulated delay", "Any additional delay carries onto later trips by the same bus. Calculate new proportions on time."],
+];
+steps.forEach(([t, d], i) => {
+  const th = hgt(t, 26, COLW - 1.1), dh = hgt(d, 24, COLW - 1.1), bh = th + 0.05 + dh + 0.15;
+  s.addText(String(i + 1), { x: COLX[2], y: y - 0.05, w: 0.9, h: 0.9, fontFace: SERIF, fontSize: 48, bold: true, color: ELEC, margin: 0, valign: "top" });
+  s.addText(t, { x: COLX[2] + 1.1, y, w: COLW - 1.1, h: th, fontFace: MED, fontSize: 26, color: INK, margin: 0, valign: "top" });
+  s.addText(d, { x: COLX[2] + 1.1, y: y + th + 0.05, w: COLW - 1.1, h: dh, fontFace: LIGHT, fontSize: 24, color: INK, margin: 0, valign: "top" });
+  y += bh;
+  if (i < steps.length - 1) { rule(COLX[2] + 1.1, y + 0.05, COLW - 1.1, RULE, 1); y += 0.25; }
+});
+y = para(2, y + 0.15, [r("Not an experiment. "), b("Results depend on drivers following the rule.")], 24, MUTE);
+y = img(2, y + 0.05, "fig7b_timetable_poster.png", COLW, `For the Loop Local, departures more than 5 minutes late would rise to ${chk(23, r0(LT["today + hold"]))}% from ${chk(17, r0(LT.today))}% with waiting. Revised times reduce this to ${chk(18, r0(LT["re-timed + hold"]))}%.`);
+{ let yy = y + 0.05; rule(COLX[2], yy, COLW, RULE, 1); yy += 0.25;
+  yy = subhead(COLX[2], yy, COLW, "Penalties");
+  bottoms.push(bullets(COLX[2], yy, COLW, [
+    [r(`Passengers on the bus are delayed an average of about ${chk(1.25, T.loop_local_wait_added_min_per_trip)} min per trip, up to about 3 min.`)],
+    [r(`Revised times add about ${chk(4, pmAdd)} min to afternoon trips, out of the 7 min the bus waits before its next trip.`)],
+    [r("Requires willing cooperation of drivers over 12 weeks of trials.")],
+  ], 26)); }
 
-// ---------- footer band: limits, privacy, AI note
-s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 34.6, w: 48, h: 1.4, fill: { color: SAND }, line: { color: SAND } });
-s.addText([b("Code: "), r("github.com/skylerlchan/princeton-on-time (code, tests and a scrubbed three-day sample; every number here is reproducible).", { breakLine: true }),
-  b("Privacy: "), r("no rider data; driver ids removed from the sample and all outputs; raw files held by the team and scrubbed after grading.  "), b("AI note: "), r("code and drafts by Claude Code; questions, rules and choices by the team.  Contact: sc8742@princeton.edu.  "),
-  b("Sources: "), r("TripShot, NJ Transit, NWS, USGS, ACS 2020-24; TCQSM 2013; Zhao 2006; Cats 2012.")],
-  { x: 1, y: 34.65, w: 46, h: 1.3, fontFace: B, fontSize: 24, color: INK, margin: 0, valign: "middle" });
+// ---------- column 4: the timetable change, stop by stop, then the recommended action
+y = TOP;
+y = head(3, y, 7, "Add to times where usually late");
+y = img(3, y, "fig9_retime_grid.png", COLW * 0.9, "Loop Local, Monday to Friday. Minutes to add to the published time at each stop. Light blue indicates typical early arrival.");
+y = bullets(COLX[3], y, COLW, [
+  [b("3 to 7 pm. "), r("2 minutes extra up to the Post Office, and 4 to 5 minutes extra from the second Shopping Center stop to the YMCA.")],
+  [b("9 am to 3 pm. "), r("3 to 4 minutes around downtown, recovering the time later.")],
+], 26);
+{ let yy = y + 0.05; rule(COLX[3], yy, COLW, ELEC, 4); yy += 0.3;
+  s.addText("Recommended action", { x: COLX[3], y: yy, w: COLW, h: 0.7, fontFace: SERIF, fontSize: 36, bold: true, color: INK, margin: 0 }); yy += 0.85;
+  yy = bullets(COLX[3], yy, COLW, [
+    [b("From spring 2027, "), r("require drivers to wait for published times, every other week for 12 weeks. Requires about 30 hours of staff time and no additional equipment.")],
+    [r("Aim for 5% or less early (currently 11%).")],
+    [b("From fall 2027, "), r("adopt the times shown in panel 7, subject to the terms of the WeDriveU agreement.")],
+    [r("Provide a web page of on-time performance each week, by route and stop.")],
+  ], 26);
+  rule(COLX[3], yy - 0.05, COLW, RULE, 1); yy += 0.2;
+  yy = subhead(COLX[3], yy, COLW, "Impact on residents");
+  bottoms.push(bullets(COLX[3], yy, COLW, [[r("Loop Local calls at all 5 stops serving senior citizens.")], [r("38% are over 65 near the Senior Resource Center, compared with 13% for the whole municipality (ACS).")]])); }
+console.log("column bottoms (footer rule at " + FOOT + "):", bottoms.map(v => v.toFixed(2)).join("  "));
+bottoms.forEach((v, i) => { if (v > FOOT - 0.15) console.log(`  column ${i + 1} OVERFLOWS by ${(v - FOOT + 0.15).toFixed(2)} in`); });
+
+
+// ---------- footer: hairline and two lines of small print
+rule(M, FOOT, W - 2 * M, INK, 1);
+s.addText([r("All code and underlying data at "), b("github.com/skylerlchan/princeton-on-time"), r(". All results can be reproduced. No information about individual riders is kept, and driver identification numbers are deleted.", { breakLine: true }),
+  r("The code and first drafts of this poster were prepared with Claude Code, and all decisions were made by the team. Sources are TripShot, NWS, USGS, the American Community Survey and TCQSM 2013.   Email sc8742@princeton.edu")],
+  { x: M, y: FOOT + 0.12, w: W - 2 * M, h: HT - FOOT - 0.3, fontFace: LIGHT, fontSize: 22, color: INK, margin: 0, valign: "middle" });
 
 pres.writeFile({ fileName: path.join(__dirname, "Princeton On Time - poster.pptx") }).then(f => console.log("wrote", f));

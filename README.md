@@ -1,21 +1,21 @@
 # Princeton On Time
 
-Does Princeton's transit keep its own timetable? This repository logs every bus and train in Princeton, NJ every 30 seconds
-from public feeds, scores each departure against the timetable in force that day, predicts lateness 30 minutes ahead, and
-replays timetable fixes on held-out weeks before anyone is asked to adopt them.
+Fixing the Loop Local. This repository logs Princeton's free Loop bus every 30 seconds from public feeds, scores each
+departure against the timetable in force that day, and replays timetable fixes on held-out weeks before anyone is asked to
+adopt them. The logger also collects other Princeton feeds (campus buses, NJ Transit, trains); the report covers the Loop only.
 
 CEE 420 Urban AI, Princeton University, Fall 2026. Skyler Chan and Victoria Spradlin.
 Repository: https://github.com/skylerlchan/princeton-on-time
 Report to the Municipality of Princeton: [report/Princeton On Time - Final Report.pdf](report/Princeton%20On%20Time%20-%20Final%20Report.pdf).
-Poster (48 x 36 in): [poster/Princeton On Time - poster.pdf](poster/Princeton%20On%20Time%20-%20poster.pdf). Every field: [DATA.md](DATA.md).
+Poster (40 x 30 in): [poster/Princeton On Time - poster.pdf](poster/Princeton%20On%20Time%20-%20poster.pdf). Every field: [DATA.md](DATA.md).
 Sample weekly reliability page: [results/weekly.html](results/weekly.html).
 
 ## Findings, Sep 30 to Nov 15, 2026
 
-- TigerTransit left 88.5% of stops on time (1 min early to 5 min late); the Loop Express 87.2%; the Loop Local 70.0%.
+- The Loop Local left 70.0% of stops on time (1 min early to 5 min late): 13% left early, 17% over 5 min late. The Loop Express: 87.2%.
 - The Loop Local skipped 7.1% of scheduled visits; one stop stands out, the Senior Resource Center at 30.5%.
 - Replayed on held-out weeks, having early Loop Local buses wait on every trip lifts it from 72% to 77%, and to 82% with a
-  re-timed schedule. A 30-minute forecast beats a table of past lateness by 2%; using the route network does not help.
+  re-timed schedule.
 
 ## Run it
 
@@ -38,11 +38,11 @@ The poster needs Node.js 18 or later (built with Node 22) and `npm install` in `
 | `POT_DATA` | `data/sample` | folder of raw feed logs and `gtfs/` snapshots |
 | `POT_OUT` | `results/` (`results_sample/` for the sample) | where tables and JSON go |
 | `POT_FIG` | `figures/` (`figures_sample/` for the sample) | where charts go |
-| `POT_SPLIT` | `2026-11-01` | first test day for the forecast and the timetable replay |
+| `POT_SPLIT` | `2026-11-01` | first test day for the timetable replay |
 | `POT_SINCE` | none | read only log files from this date on, e.g. the last 5 weeks for the weekly page |
 | `POT_BASEMAP` | none | optional GeoPackage with `roads` and `boundary` layers for the map (we built ours from the Municipality of Princeton's open GIS data; without it the map draws routes and stops only) |
 
-On the three-day sample the split falls back to the middle day, so forecast and replay numbers there are a smoke test only,
+On the three-day sample the split falls back to the middle day, so replay numbers there are a smoke test only,
 and they go to separate folders so they never overwrite the full-data run in `results/` and `figures/` (log: `results/run_all_full.log`).
 
 ## Rebuilding the report and poster
@@ -61,15 +61,13 @@ and they go to separate folders so they never overwrite the full-data run in `re
 | 1 measure | `pot/measure.py` | `tt_arrivals.csv` (TigerTransit departures), `tt_dropped.json`, `loop_visits.csv`, `loop_skips.csv`, `loop_trips.csv`, `rail.csv`, `njt_bus.csv`, `weather.csv`, `coverage.json` |
 | 2 summarize | `pot/summarize.py` | `summary.json` (every number in the report), `tt_stops.csv` |
 | 2b validate | `pot/validate.py` | `validation.json`: two records of the same Loop stop, how often they agree |
-| 3 forecast | `pot/forecast.py` | `forecast.json`, `forecast_test_predictions.csv` |
-| 3b graph network | `pot/gnn.py` (needs torch) | `gnn.json`: the same network with and without stop links |
 | 4 timetable | `pot/timetable.py` | `timetable_test.csv`, `timetable_segments.csv` (proposed minutes from the first stop), `timetable.json` |
-| 5 figures | `pot/figures.py` | `figures/fig1` to `fig7`, `fig6b` (poster) |
+| 5 figures | `pot/figures.py` | `figures/fig1` to `fig9` (fig7b: poster), `retime_grid.csv` (re-timing minutes by stop and time of day) |
 | 6 map | `pot/map.py` | `figures/fig2_map.png` (needs geopandas) |
 | 7 weekly page | `pot/weekly.py` | `weekly.html`: last 7 days by route and stop, skipped stops |
 | poster | `poster/poster.js` | `python poster/aspect.py && (cd poster && npm install) && node poster/poster.js`; the PDF is the Google Slides export of that file |
 
-Per-departure tables (`tt_arrivals.csv`, `loop_*.csv`, `forecast_test_predictions.csv`) are written by the run but not
+Per-departure tables (`tt_arrivals.csv`, `loop_*.csv`) are written by the run but not
 committed: each Loop route runs one bus, so departure times by route can reveal a driver's shift.
 
 ## Definitions
@@ -83,8 +81,8 @@ committed: each Loop route runs one bus, so departure times by route can reveal 
 - A trip's last stop is drop-off only and is not scored.
 - Each service day is scored against the GTFS snapshot published that day. TigerTransit departures more than 5 min early or
   60 min late are treated as a different trip and dropped (385 matches, under 0.5%); counts by reason are in `results/tt_dropped.json`.
-- 95% intervals resample whole service days (1,000 draws). Forecast features use only data before the issue time
-  (scheduled time minus 30 min); the time-window helper is unit-tested.
+- 95% intervals resample whole service days (1,000 draws). The replay is fitted on Sep 30 to Oct 31 and scored only on
+  the held-out Nov 1 to 15.
 
 ## Handover runbook (one page for town staff)
 

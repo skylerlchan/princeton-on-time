@@ -15,7 +15,6 @@ results/loop_trips.csv
 results/loop_skips.csv
 results/loop_unserved.csv
 results/tt_arrivals.csv
-results/forecast_test_predictions.csv
 
 # layout check images (kept locally, not shipped)
 archive/qa/
